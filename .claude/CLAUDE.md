@@ -1,6 +1,6 @@
-# CLAUDE.md — {Project name}
+# CLAUDE.md — Tamacomu
 
-{One sentence: what the app is.}
+A 2D web game where a User cares for and talks with their Gummies, built to learn AI engineering.
 
 ## Read first
 
@@ -90,7 +90,8 @@ The `coder` agent builds tasks on its own. When the user types `/implement #n` (
 
 The user's decisions that always apply (for example, how long a photo is kept). Each one is an ADR in `docs/adr/`, with one line here that links it. When the user sets a new one, write its ADR and its line in the same pull request.
 
-- {Rule, with its value} ([ADR-NNNN](../docs/adr/NNNN-slug.md))
+- The world runs only while the User has the game open: no catch-up, no cron, Turns started by the browser ([ADR-0001](../docs/adr/0001-world-runs-only-while-user-is-present.md))
+- The LLM decides, the code executes: damage, Health, Death, Needs and Affinity changes are applied by code ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
 
 ## Code
 
