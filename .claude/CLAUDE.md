@@ -97,3 +97,17 @@ The user's decisions that always apply (for example, how long a photo is kept). 
 - Build only what is needed now. No layers or abstractions "just in case".
 - Never skip, disable or delete a test, and never silence a lint or type check, to get green. Fix the cause.
 - Never put secrets in the code or the repo, and never touch `.env` files.
+
+## Agent skills
+
+### Issue tracker
+
+Issues live in GitHub Issues for Eduard20CR/tamacomu and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
