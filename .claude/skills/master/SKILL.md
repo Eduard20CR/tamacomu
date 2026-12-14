@@ -25,19 +25,19 @@ The `plan-sprint` skill writes each sprint in this format, and you read it. Do n
 Goal: <one line>
 
 ## Order
-1. #91 <title>
-2. #300 <title> (blocked by #91)
-3. #301 <title>
+1. #57 <title>
+2. #60 <title> (blocked by #57)
+3. #64 <title>
 ```
 
-- The Order lists only tasks (`type:task` issues), in the order to start them.
+- The Order lists stories, technical items, spikes and bugs, in the order to start them. Their tasks are their sub-issues, made when the user refines them.
 - The real blockers are GitHub's "blocked by" links. "(blocked by #n)" in the Order is only for reading.
 
 ## 1. Find the tasks
 
 The user gives you one of these. If it is not clear which, ask.
 
-- **A milestone** (a `/milestone/<number>` link, or "milestone 3"): `gh api repos/{owner}/{repo}/milestones/<number> --jq '.title, .description'`. The tasks are the `#<n>` in its Order, in that order.
+- **A milestone** (a `/milestone/<number>` link, or "milestone 3"): `gh api repos/{owner}/{repo}/milestones/<number> --jq '.title, .description'`. Go through each `#<n>` in its Order, in that order, as an issue (next point). Skip spikes: they are the user's research. If a story or technical item is not refined yet, build the rest and name it in the summary.
 - **An issue** (an `/issues/<n>` link, or "#42"): if it has sub-issues (`gh api repos/{owner}/{repo}/issues/<n>/sub_issues --jq '.[] | "\(.number) \(.state)"'`), the tasks are its open sub-issues, in order. If not, the task is the issue itself. A story or technical item with no sub-issues is not refined yet: tell the user to refine it first.
 - **A pull request** (a `/pull/<n>` link, or "PR 15"): it gets a fix job.
 - **Anything else**: build nothing. Say that `/master` takes only a milestone, an issue or a pull request to fix.
@@ -45,7 +45,7 @@ The user gives you one of these. If it is not clear which, ask.
 A task is ready when all of this is true:
 
 - It is open and has no `blocked` label.
-- Every issue that blocks it is closed: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | "\(.number) \(.state)"'`. If that call fails, use its "Depends on" field and its `Blocked by #<n>` comments (`gh issue view <n> --json body,comments`), and check each with `gh issue view <b> --json state`.
+- Every issue that blocks it, or blocks its story or technical item, is done. An issue is done when it is closed, or when it has sub-issues and all of them are closed: `gh api repos/{owner}/{repo}/issues/<n>/dependencies/blocked_by --jq '.[] | "\(.number) \(.state)"'`. If that call fails, use its "Depends on" field and its `Blocked by #<n>` comments (`gh issue view <n> --json body,comments`), and check each with `gh issue view <b> --json state`.
 - No open pull request says `Closes #<n>` (`gh pr list --state open --json number,body,labels`).
 
 ## 2. Mark the risk
@@ -95,4 +95,4 @@ Use the newest body the coder gave you.
 
 Stop when no task is ready and no job is running. If you stopped starting tasks because too many wait for the user, say so.
 
-End with a short summary in Spanish: the pull requests merged on their own, the ones waiting for the user (`needs-human`), the ones that still need a fix after 3 rounds (`needs-fix`), blocked tasks with the reason, and tasks waiting for a blocker.
+End with a short summary in Spanish: the pull requests merged on their own, the ones waiting for the user (`needs-human`), the ones that still need a fix after 3 rounds (`needs-fix`), blocked tasks with the reason, tasks waiting for a blocker, and the stories and technical items still to refine.

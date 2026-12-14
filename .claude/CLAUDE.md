@@ -59,7 +59,7 @@ When the user asks (for example, "refine #12"):
 
 1. Use the `grilling` skill. Ask the user questions until nothing is unclear.
 2. Write the acceptance criteria and what is out of scope in the issue.
-3. Create its tasks as sub-issues, with the task form. One pull request each. Agree with the user the seams to test in each one: the places where tests check what the code does from outside (the `tdd` skill explains them). Do not add them to a sprint: the user does that with `plan-sprint`.
+3. Create its tasks as sub-issues, with the task form. One pull request each. Agree with the user the seams to test in each one: the places where tests check what the code does from outside (the `tdd` skill explains them). Set each task's "Depends on" as a GitHub blocked-by link.
 4. If it comes out size `L`, propose splitting it.
 
 ## Building a task with the user
