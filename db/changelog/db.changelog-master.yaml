@@ -1,4 +1,0 @@
-databaseChangeLog:
-  - include:
-      file: changesets/0001-enable-pgvector.sql
-      relativeToChangelogFile: true

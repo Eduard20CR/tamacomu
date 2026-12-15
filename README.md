@@ -52,12 +52,14 @@ You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install
    docker compose up -d
    ```
 
-3. Apply the changelog with the standard Liquibase command. It reads its settings (`LIQUIBASE_COMMAND_*`) from the environment, so load `.env` first:
+3. Apply the changelog with the standard Liquibase command. Run it from the repo root as shown: it loads `.env` into the shell, then runs `liquibase update` inside `db/`, where Liquibase finds `liquibase.properties`:
 
    ```sh
    set -a; . ./.env; set +a
-   liquibase update
+   (cd db && liquibase update)
    ```
+
+   `db/liquibase.properties` holds the connection and defaults, with no password. Liquibase reads the password from `LIQUIBASE_COMMAND_PASSWORD`, which `.env` sets from `POSTGRES_PASSWORD`, so the password lives only in `.env`. Any `LIQUIBASE_COMMAND_*` variable overrides the same setting in `liquibase.properties`.
 
 4. Check that pgvector is enabled:
 
@@ -65,7 +67,18 @@ You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install
    docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
    ```
 
-Every schema change is a new changeset in `db/changelog/changesets/`, included in order by `db/changelog/db.changelog-master.yaml` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
+The Liquibase project in `db/` was created with `liquibase init project` ([ADR-0006](docs/adr/0006-liquibase-project-layout.md)):
+
+```
+db/
+├── liquibase.properties      connection and defaults, no secrets
+├── changelog-root.yaml       master changelog, includes the changesets in order
+└── changelogs/
+    └── v1.0.0/
+        └── 001-enable-pgvector.sql
+```
+
+Every schema change is a new changeset in `db/changelogs/<version>/NNN-<name>.sql`, added at the end of `db/changelog-root.yaml` with its own `include` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
 
 To stop the database, run `docker compose down`. Add `-v` to also delete its data.
 
