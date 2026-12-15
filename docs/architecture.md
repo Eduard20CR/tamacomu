@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-Only the local database exists so far. The rest of this page describes the agreed shape.
+So far the local database and the API skeleton with its health check exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -62,6 +62,48 @@ The LLM API key lives only in the API. The browser never talks to the LLM.
 
 Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them. The first changeset enables the `vector` extension.
 
+### API structure
+
+The API in `apps/api` is a Python project managed with uv. Its code is organized by feature:
+
+```
+apps/api/
+├── pyproject.toml        dependencies and the ruff, mypy and pytest settings
+├── uv.lock
+├── app/
+│   ├── main.py           creates the FastAPI app and registers each feature's router
+│   ├── core/             only what every feature shares
+│   │   ├── config.py     settings with pydantic-settings, from the environment or the repo's .env
+│   │   └── database.py   the SQLAlchemy engine and session
+│   └── health/           one folder per feature
+│       ├── router.py     HTTP: paths, status codes, dependencies
+│       ├── service.py    the feature's rules
+│       ├── repository.py the feature's queries
+│       └── schemas.py    Pydantic request and response models
+└── tests/                tests mirror the app
+    ├── core/
+    └── health/
+```
+
+Rules:
+
+- The flow goes one way only: router → service → repository → database. A router never calls a repository, even when the service only passes the call on.
+- A feature uses another feature only through its service, never through its repository or models.
+- `core/` imports nothing from the features. What several features use goes in `core/`.
+- The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
+- Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
+
+### Database connection
+
+`core/database.py` holds one SQLAlchemy engine per process, with psycopg 3 (`psycopg[binary]`, which ships its own libpq, so it also runs on Lambda). It is synchronous, and so are the routes, services and repositories: on Lambda each container serves one request at a time, so async would add nothing. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The same settings work in both:
+
+- No connection pool in the API (`NullPool`): each request opens its own connection and closes it at the end. On Neon the API uses the pooled endpoint, whose PgBouncer does the pooling ([ADR-0004](adr/0004-database-on-neon.md)). So a Lambda container frozen between requests never holds a stale connection. Connecting gives up after 10 s.
+- `DATABASE_URL` is a libpq URL: `postgresql://user:password@host:port/database`. Since SQLAlchemy 2.1, `postgresql://` uses psycopg 3, so Neon's string is used exactly as Neon gives it, and psycopg hands its query to libpq.
+- On Neon the URL must keep `?sslmode=require&channel_binding=require`. `sslmode=require` makes the connection use TLS, and `channel_binding=require` makes the server prove, during SCRAM authentication, that it knows the password and owns the TLS channel, so a server that is not Neon cannot pass. A local Postgres, which has no TLS, uses a plain URL.
+- PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
+
+`GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
+
 ## Main flows
 
 ### A Gummy is born
@@ -113,4 +155,4 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | A cheap cloud model through a gateway | Swap models without changing code; provider still to be chosen | |
-| Hosting | AWS | Still to be chosen which services | |
+| Hosting | AWS | The API runs on AWS Lambda through AWS Lambda Web Adapter, with uvicorn unchanged; the rest of the hosting is still to be chosen | |
