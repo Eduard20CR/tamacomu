@@ -28,11 +28,16 @@ class Settings(BaseSettings):
 
     @field_validator("database_url")
     @classmethod
-    def remote_database_needs_tls_and_channel_binding(cls, value: str) -> str:
-        """Fail closed: without these, libpq would fall back to sslmode=prefer."""
+    def database_url_is_safe(cls, value: str) -> str:
+        """Fail closed, so libpq never falls back to sslmode=prefer:
+
+        - the URL must parse, and the error never shows it;
+        - its query must not send the connection elsewhere (REDIRECTING_KEYS);
+        - a host that is not local needs sslmode=require&channel_binding=require.
+        """
         try:
             url = make_url(value)
-        except ArgumentError:
+        except ArgumentError, ValueError:
             raise ValueError("DATABASE_URL is not a valid database URL") from None
         if REDIRECTING_KEYS & url.query.keys():
             raise ValueError(
