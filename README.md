@@ -89,9 +89,9 @@ You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `ap
 | Variable | Default | What it sets |
 | --- | --- | --- |
 | `DATABASE_URL` | none | `postgresql+asyncpg://user:password@host:port/database`, with no `?query` part |
-| `DATABASE_SSL` | `false` | `true` on Neon: TLS that verifies the server's certificate and hostname |
+| `DATABASE_SSL` | `true` | TLS that verifies the server's certificate and hostname. Set `false` only for the local Postgres, which has no TLS |
 
-Neon gives `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. To use it, change `postgresql://` to `postgresql+asyncpg://`, drop everything from `?`, and set `DATABASE_SSL=true`. `docs/architecture.md` explains why.
+Neon gives `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. To use it, change `postgresql://` to `postgresql+asyncpg://`, and drop everything from `?`. Leave `DATABASE_SSL` unset, or `true`. `docs/architecture.md` explains why.
 
 1. Install the dependencies:
 
