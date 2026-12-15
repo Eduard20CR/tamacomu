@@ -1,7 +1,11 @@
+import asyncio
+import ssl
 from collections.abc import Iterator
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import event
 from sqlalchemy.pool import QueuePool
 
 from app.core.config import get_settings
@@ -10,6 +14,31 @@ from app.main import app
 
 # Nothing listens on port 1, so the connection is refused at once.
 NEON_STYLE_URL = "postgresql://user:pass@127.0.0.1:1/db?sslmode=require&channel_binding=require"
+LOCAL_URL = "postgresql://user:pass@127.0.0.1:1/db"
+
+
+class _ConnectCapturedError(Exception):
+    """Stops the connection once its arguments are captured, so no database is needed."""
+
+
+def _arguments_given_to_the_driver() -> dict[str, Any]:
+    """The keyword arguments the engine passes to asyncpg when it opens a connection."""
+    engine = get_engine()
+    captured: dict[str, Any] = {}
+
+    def capture(_dialect: Any, _record: Any, _cargs: Any, cparams: dict[str, Any]) -> None:
+        captured.update(cparams)
+        raise _ConnectCapturedError
+
+    event.listen(engine.sync_engine, "do_connect", capture)
+
+    async def connect() -> None:
+        async with engine.connect():
+            pass
+
+    with pytest.raises(_ConnectCapturedError):
+        asyncio.run(connect())
+    return captured
 
 
 def _clear_caches() -> None:
@@ -44,3 +73,28 @@ def test_the_pool_size_comes_from_the_settings() -> None:
 
     assert isinstance(pool, QueuePool)
     assert pool.size() == 1
+
+
+@pytest.mark.usefixtures("lambda_settings")
+def test_a_neon_connection_verifies_the_server_certificate_and_hostname() -> None:
+    arguments = _arguments_given_to_the_driver()
+
+    assert "channel_binding" not in arguments
+    assert "sslmode" not in arguments
+    tls = arguments["ssl"]
+    assert isinstance(tls, ssl.SSLContext)
+    assert tls.verify_mode == ssl.CERT_REQUIRED
+    assert tls.check_hostname is True
+
+
+def test_a_local_connection_string_without_sslmode_does_not_require_tls(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DATABASE_URL", LOCAL_URL)
+    _clear_caches()
+    try:
+        arguments = _arguments_given_to_the_driver()
+    finally:
+        _clear_caches()
+
+    assert "ssl" not in arguments
