@@ -86,7 +86,7 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads one setting, `DATABASE_URL`, from the environment or from `.env` at the repo root (see `.env.example`). Locally it is `postgresql://user:password@localhost:port/database`, with no `?query` part.
 
-On Neon, use the pooled string exactly as Neon gives it: `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. Keep `?sslmode=require&channel_binding=require`: without it the connection may fall back to plaintext, and nothing checks that the server is Neon. So the API refuses to start when the host is not `localhost`, `127.0.0.1` or `::1` and the URL lacks them, and for any URL whose query has `host`, `hostaddr`, `service` or `servicefile`, which would send the connection elsewhere. `docs/architecture.md` explains why.
+On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_binding=require`: `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`.
 
 1. Install the dependencies:
 
