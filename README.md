@@ -84,15 +84,14 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 ### The API
 
-You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads `DATABASE_URL` from the environment or from `.env` at the repo root. It also reads these optional settings, whose defaults suit a developer's machine:
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads two settings from the environment or from `.env` at the repo root (see `.env.example`):
 
 | Variable | Default | What it sets |
 | --- | --- | --- |
-| `DATABASE_POOL_SIZE` | `5` | Connections the API keeps open. Set `1` on AWS Lambda. |
-| `DATABASE_MAX_OVERFLOW` | `5` | Extra connections it may open under load. Set `0` on AWS Lambda. |
-| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | How long it tries to connect before it gives up. |
+| `DATABASE_URL` | none | `postgresql+asyncpg://user:password@host:port/database`, with no `?query` part |
+| `DATABASE_SSL` | `false` | `true` on Neon: TLS that verifies the server's certificate and hostname |
 
-`DATABASE_URL` may be Neon's connection string as Neon gives it. With `sslmode=require` the API checks the server's certificate and hostname against the system's CAs; `channel_binding`, which asyncpg does not support, is dropped. `docs/architecture.md` explains how the connection behaves locally and on Lambda.
+Neon gives `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. To use it, change `postgresql://` to `postgresql+asyncpg://`, drop everything from `?`, and set `DATABASE_SSL=true`. `docs/architecture.md` explains why.
 
 1. Install the dependencies:
 

@@ -80,8 +80,9 @@ apps/api/
 │       ├── service.py    the feature's rules
 │       ├── repository.py the feature's queries
 │       └── schemas.py    Pydantic request and response models
-└── tests/
-    └── health/           tests mirror the app
+└── tests/                tests mirror the app
+    ├── core/
+    └── health/
 ```
 
 Rules:
@@ -94,12 +95,12 @@ Rules:
 
 ### Database connection
 
-`core/database.py` holds one async SQLAlchemy engine per process, with asyncpg. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The connection is set up to work in both:
+`core/database.py` holds one async SQLAlchemy engine per process, with asyncpg. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The same settings work in both:
 
-- Locally, the pool keeps up to 5 connections and opens up to 5 more under load (`DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW`). On Lambda a container serves one request at a time, so both are set to `1` and `0`: each warm container holds one connection and reuses it across requests.
-- Before each use the pool checks the connection (pre-ping), and it replaces any connection older than 5 minutes. A container frozen between requests, or a connection Neon closed while idle, gets a fresh one instead of an error. Connecting gives up after `DATABASE_CONNECT_TIMEOUT_SECONDS` (5 s), and waiting for a free connection from the pool after 10 s.
-- `DATABASE_URL` may be Neon's connection string as Neon gives it, direct or pooled ([ADR-0004](adr/0004-database-on-neon.md)). asyncpg does not support `channel_binding`, so it is dropped. Channel binding is what proves the server's identity, so TLS proves it instead: with `sslmode=require` (or `verify-ca`, `verify-full`) the API checks that the server's certificate is signed by a CA the system trusts and matches the hostname, and it refuses to connect otherwise. Neon's certificates are publicly trusted, and the Lambda runtime ships the system CAs. A URL with no `sslmode`, or with `disable` or `prefer`, as the local Postgres uses, connects as before.
-- Neon's pooled endpoint is PgBouncer in transaction mode, which breaks asyncpg's prepared statement cache. The cache is off, and each prepared statement gets a unique name. The same settings work against the local Postgres.
+- No connection pool in the API (`NullPool`): each request opens its own connection and closes it at the end. On Neon the API uses the pooled endpoint, whose PgBouncer does the pooling ([ADR-0004](adr/0004-database-on-neon.md)). So a Lambda container frozen between requests never holds a stale connection. Connecting gives up after 10 s.
+- `DATABASE_URL` is in the form asyncpg takes: `postgresql+asyncpg://user:password@host:port/database`, with no `?query` part. Neon's string (`postgresql://...?sslmode=require&channel_binding=require`) is rewritten by hand once, when it is set: `postgresql+asyncpg://` and no query. asyncpg does not understand `sslmode` or `channel_binding`.
+- `DATABASE_SSL=true` (on Neon) makes the API connect with TLS and check that the server's certificate is signed by a CA the system trusts and matches the hostname; otherwise it refuses to connect. This replaces channel binding, which asyncpg does not support, as the proof of the server's identity. Neon's certificates are publicly trusted, and the Lambda runtime ships the system CAs. asyncpg's own `sslmode=require` would not check the certificate, and its `verify-full` only trusts `~/.postgresql/root.crt`, which Lambda does not have. The local Postgres has no TLS, so `DATABASE_SSL` stays `false` there.
+- PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: asyncpg's statement cache is off (`statement_cache_size=0`), which also leaves its prepared statements unnamed, and SQLAlchemy's is off too (`prepared_statement_cache_size=0`).
 
 `GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 
