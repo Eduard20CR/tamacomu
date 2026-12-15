@@ -82,9 +82,43 @@ Every schema change is a new changeset in `db/changelogs/<version>/NNN-<name>.sq
 
 To stop the database, run `docker compose down`. Add `-v` to also delete its data.
 
+### The API
+
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads `DATABASE_URL` from the environment or from `.env` at the repo root.
+
+1. Install the dependencies:
+
+   ```sh
+   cd apps/api
+   uv sync
+   ```
+
+2. With the database running and its changelog applied, start the API:
+
+   ```sh
+   uv run uvicorn app.main:app --reload
+   ```
+
+3. Check that it reaches the database:
+
+   ```sh
+   curl http://127.0.0.1:8000/health
+   ```
+
+   It answers `{"status":"ok","database":"ok","pgvector":"<version>"}`, or 503 with `{"status":"error","database":"unreachable"}` if the database does not answer. The interactive API docs are at http://127.0.0.1:8000/docs.
+
 ## How to test it
 
-Not set up yet.
+From `apps/api`, one command each:
+
+```sh
+uv run pytest                 # tests
+uv run ruff check .           # lint
+uv run ruff format --check .  # format (run `uv run ruff format .` to fix)
+uv run mypy                   # type check, strict
+```
+
+The tests do not need the database: they swap each repository for a fake.
 
 ## How it is deployed
 

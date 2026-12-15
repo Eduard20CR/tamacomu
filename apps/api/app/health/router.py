@@ -1,6 +1,7 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_session
@@ -29,10 +30,11 @@ def get_health_service(
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthError}},
 )
 async def health(
-    response: Response,
     service: Annotated[HealthService, Depends(get_health_service)],
-) -> HealthOk | HealthError:
+) -> HealthOk | JSONResponse:
     result = await service.check()
     if isinstance(result, HealthError):
-        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        return JSONResponse(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=result.model_dump()
+        )
     return result

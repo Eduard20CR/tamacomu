@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-Only the local database exists so far. The rest of this page describes the agreed shape.
+So far the local database and the API skeleton with its health check exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -61,6 +61,38 @@ The LLM API key lives only in the API. The browser never talks to the LLM.
 ### Local database
 
 Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them. The first changeset enables the `vector` extension.
+
+### API structure
+
+The API in `apps/api` is a Python project managed with uv. Its code is organized by feature:
+
+```
+apps/api/
+├── pyproject.toml        dependencies and the ruff, mypy and pytest settings
+├── uv.lock
+├── app/
+│   ├── main.py           creates the FastAPI app and registers each feature's router
+│   ├── core/             only what every feature shares
+│   │   ├── config.py     settings with pydantic-settings, from the environment or the repo's .env
+│   │   └── database.py   the async SQLAlchemy engine and session
+│   └── health/           one folder per feature
+│       ├── router.py     HTTP: paths, status codes, dependencies
+│       ├── service.py    the feature's rules
+│       ├── repository.py the feature's queries
+│       └── schemas.py    Pydantic request and response models
+└── tests/
+    └── health/           tests mirror the app
+```
+
+Rules:
+
+- The flow goes one way only: router → service → repository → database. A router never calls a repository, even when the service only passes the call on.
+- A feature uses another feature only through its service, never through its repository or models.
+- `core/` imports nothing from the features. What several features use goes in `core/`.
+- The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
+- Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
+
+`GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 
 ## Main flows
 
