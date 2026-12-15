@@ -6,7 +6,7 @@ Tamacomu is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-No code exists yet. This page describes the agreed shape.
+Only the local database exists so far. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -14,7 +14,7 @@ No code exists yet. This page describes the agreed shape.
 apps/
   web/              React + Phaser: the Park, the chats and the care buttons
   api/              Python + FastAPI: game rules, Turns and every LLM call
-db/changelog/       Liquibase changesets: the only place the schema changes
+db/                 Liquibase project: the only place the schema changes
 infra/              AWS infrastructure as code (Cognito, hosting)
 docs/               Architecture, data model and ADRs
 docker-compose.yml  Local Postgres with pgvector
@@ -57,6 +57,10 @@ C4Container
 ```
 
 The LLM API key lives only in the API. The browser never talks to the LLM.
+
+### Local database
+
+Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them. The first changeset enables the `vector` extension.
 
 ## Main flows
 
@@ -106,7 +110,7 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Frontend | React + Phaser | A 2D world in the browser | |
 | Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
-| Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md) |
+| Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | A cheap cloud model through a gateway | Swap models without changing code; provider still to be chosen | |
 | Hosting | AWS | Still to be chosen which services | |

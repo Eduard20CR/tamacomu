@@ -1,0 +1,6 @@
+# Master changelog: includes every changeset, in the order they run.
+# Add each new changeset at the end with its own `include`.
+databaseChangeLog:
+  - include:
+      file: changelogs/v1.0.0/001-enable-pgvector.sql
+      relativeToChangelogFile: true
