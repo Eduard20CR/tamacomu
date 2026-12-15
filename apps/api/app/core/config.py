@@ -3,12 +3,12 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# The repo root, where .env lives.
-REPO_ROOT = Path(__file__).resolve().parents[4]
+# apps/api, where the API's own .env lives.
+API_ROOT = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=API_ROOT / ".env", extra="ignore")
 
     # Neon: paste the URL as Neon gives it, with ?sslmode=require&channel_binding=require.
     database_url: str
