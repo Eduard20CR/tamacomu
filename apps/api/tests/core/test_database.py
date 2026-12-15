@@ -2,6 +2,7 @@ from collections.abc import Iterator
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.pool import QueuePool
 
 from app.core.config import get_settings
 from app.core.database import get_engine, get_sessionmaker
@@ -39,4 +40,7 @@ def test_health_is_an_error_when_a_neon_connection_string_does_not_answer() -> N
 
 @pytest.mark.usefixtures("lambda_settings")
 def test_the_pool_size_comes_from_the_settings() -> None:
-    assert get_engine().pool.size() == 1
+    pool = get_engine().pool
+
+    assert isinstance(pool, QueuePool)
+    assert pool.size() == 1

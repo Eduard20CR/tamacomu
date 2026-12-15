@@ -92,6 +92,15 @@ Rules:
 - The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
 - Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
 
+### Database connection
+
+`core/database.py` holds one async SQLAlchemy engine per process, with asyncpg. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The connection is set up to work in both:
+
+- Locally, the pool keeps up to 5 connections and opens up to 5 more under load (`DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW`). On Lambda a container serves one request at a time, so both are set to `1` and `0`: each warm container holds one connection and reuses it across requests.
+- Before each use the pool checks the connection (pre-ping), and it replaces any connection older than 5 minutes. A container frozen between requests, or a connection Neon closed while idle, gets a fresh one instead of an error. Connecting gives up after `DATABASE_CONNECT_TIMEOUT_SECONDS` (5 s), and waiting for a free connection from the pool after 10 s.
+- `DATABASE_URL` may be Neon's connection string as Neon gives it, direct or pooled ([ADR-0004](adr/0004-database-on-neon.md)). Its `sslmode` is passed to asyncpg as `ssl`, and `channel_binding`, which asyncpg does not support, is dropped.
+- Neon's pooled endpoint is PgBouncer in transaction mode, which breaks asyncpg's prepared statement cache. The cache is off, and each prepared statement gets a unique name. The same settings work against the local Postgres.
+
 `GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 
 ## Main flows

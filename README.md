@@ -84,7 +84,15 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 ### The API
 
-You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads `DATABASE_URL` from the environment or from `.env` at the repo root.
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads `DATABASE_URL` from the environment or from `.env` at the repo root. It also reads these optional settings, whose defaults suit a developer's machine:
+
+| Variable | Default | What it sets |
+| --- | --- | --- |
+| `DATABASE_POOL_SIZE` | `5` | Connections the API keeps open. Set `1` on AWS Lambda. |
+| `DATABASE_MAX_OVERFLOW` | `5` | Extra connections it may open under load. Set `0` on AWS Lambda. |
+| `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | How long it tries to connect before it gives up. |
+
+`docs/architecture.md` explains how the connection behaves locally and on Lambda.
 
 1. Install the dependencies:
 

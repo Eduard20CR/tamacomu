@@ -14,6 +14,11 @@ class Settings(BaseSettings):
 
     database_url: str
     database_connect_timeout_seconds: float = 5.0
+    # Connections the engine keeps open, and how many more it may open under load.
+    # The defaults suit uvicorn on a developer's machine. On Lambda, where a container
+    # serves one request at a time, set both so it holds one connection: 1 and 0.
+    database_pool_size: int = 5
+    database_max_overflow: int = 5
 
 
 @lru_cache
