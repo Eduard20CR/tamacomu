@@ -1,15 +1,9 @@
-from typing import Protocol
-
-from app.health.repository import DatabaseUnreachableError
+from app.health.repository import DatabaseUnreachableError, HealthRepository
 from app.health.schemas import HealthError, HealthOk
 
 
-class PgvectorVersionReader(Protocol):
-    async def pgvector_version(self) -> str | None: ...
-
-
 class HealthService:
-    def __init__(self, repository: PgvectorVersionReader) -> None:
+    def __init__(self, repository: HealthRepository) -> None:
         self._repository = repository
 
     async def check(self) -> HealthOk | HealthError:

@@ -2,24 +2,21 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
-from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_session
+from app.core.database import SessionDep
 from app.health.repository import HealthRepository
 from app.health.schemas import HealthError, HealthOk
-from app.health.service import HealthService, PgvectorVersionReader
+from app.health.service import HealthService
 
 router = APIRouter()
 
 
-def get_health_repository(
-    session: Annotated[AsyncSession, Depends(get_session)],
-) -> PgvectorVersionReader:
+def get_health_repository(session: SessionDep) -> HealthRepository:
     return HealthRepository(session)
 
 
 def get_health_service(
-    repository: Annotated[PgvectorVersionReader, Depends(get_health_repository)],
+    repository: Annotated[HealthRepository, Depends(get_health_repository)],
 ) -> HealthService:
     return HealthService(repository)
 
