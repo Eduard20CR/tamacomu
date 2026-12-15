@@ -9,7 +9,7 @@ from app.health.router import router as health_router
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    # Load the settings now, so a bad DATABASE_URL stops the API from starting.
+    # Load the settings now, so a missing DATABASE_URL stops the API from starting.
     get_settings()
     yield
 
