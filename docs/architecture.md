@@ -2,7 +2,7 @@
 
 ## What it is and where it is heading
 
-Tamacomu is a 2D web game where a User cares for up to 6 Gummies in a shared Park. Its purpose is to learn AI engineering, so each new epic adds one AI concept (prompts, structured output, memory, RAG, tools, multiple agents, evals, guardrails, cost control, observability) to the game.
+Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Park. Its purpose is to learn AI engineering, so each new epic adds one AI concept (prompts, structured output, memory, RAG, tools, multiple agents, evals, guardrails, cost control, observability) to the game.
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
@@ -27,7 +27,7 @@ docker-compose.yml  Local Postgres with pgvector
 ```mermaid
 C4Context
   Person(user, "User", "Cares for and talks with their Gummies")
-  System(app, "Tamacomu", "2D world where Gummies live, talk, remember and act")
+  System(app, "Tamagumi", "2D world where Gummies live, talk, remember and act")
   System_Ext(cognito, "AWS Cognito", "Logs the User in")
   System_Ext(llm, "LLM gateway", "Cloud LLMs behind one API (provider to be chosen)")
   System_Ext(neon, "Neon", "Hosted Postgres with pgvector")
@@ -44,7 +44,7 @@ C4Container
   Person(user, "User")
   System_Ext(cognito, "AWS Cognito")
   System_Ext(llm, "LLM gateway")
-  System_Boundary(app, "Tamacomu") {
+  System_Boundary(app, "Tamagumi") {
     Container(web, "Web", "React + Phaser", "Draws the Park, runs the Turn timer, sends chats and care")
     Container(api, "API", "Python + FastAPI", "Applies the rules, runs each Turn, calls the LLM")
     ContainerDb(db, "Database", "Postgres + pgvector on Neon", "Users, Gummies, Needs, Affinity, Memories and their embeddings")
