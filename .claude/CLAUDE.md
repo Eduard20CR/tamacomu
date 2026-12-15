@@ -92,6 +92,7 @@ The user's decisions that always apply (for example, how long a photo is kept). 
 
 - The world runs only while the User has the game open: no catch-up, no cron, Turns started by the browser ([ADR-0001](../docs/adr/0001-world-runs-only-while-user-is-present.md))
 - The LLM decides, the code executes: damage, Health, Death, Needs and Affinity changes are applied by code ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
+- Only Liquibase changesets change the database schema; the API never migrates ([ADR-0005](../docs/adr/0005-liquibase-owns-the-database-schema.md))
 
 ## Code
 

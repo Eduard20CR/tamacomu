@@ -14,8 +14,10 @@ No code exists yet. This page describes the agreed shape.
 apps/
   web/              React + Phaser: the Park, the chats and the care buttons
   api/              Python + FastAPI: game rules, Turns and every LLM call
+db/changelog/       Liquibase changesets: the only place the schema changes
 infra/              AWS infrastructure as code (Cognito, hosting)
 docs/               Architecture, data model and ADRs
+docker-compose.yml  Local Postgres with pgvector
 ```
 
 ## Components
@@ -104,6 +106,7 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Frontend | React + Phaser | A 2D world in the browser | |
 | Backend | Python + FastAPI + Pydantic | Most AI engineering material is in Python; Pydantic validates structured output | [0003](adr/0003-python-fastapi-backend.md) |
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
+| Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | A cheap cloud model through a gateway | Swap models without changing code; provider still to be chosen | |
 | Hosting | AWS | Still to be chosen which services | |
