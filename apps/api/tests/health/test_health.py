@@ -3,6 +3,7 @@ from collections.abc import Iterator
 import pytest
 from fastapi.testclient import TestClient
 
+from app.health.repository import DatabaseUnreachableError
 from app.health.router import get_health_repository
 from app.main import app
 
@@ -26,3 +27,17 @@ def test_health_is_ok_when_the_database_answers(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok", "pgvector": "0.8.0"}
+
+
+class FailingRepository:
+    async def pgvector_version(self) -> str:
+        raise DatabaseUnreachableError
+
+
+def test_health_is_an_error_when_the_database_does_not_answer(client: TestClient) -> None:
+    app.dependency_overrides[get_health_repository] = FailingRepository
+
+    response = client.get("/health")
+
+    assert response.status_code == 503
+    assert response.json() == {"status": "error", "database": "unreachable"}
