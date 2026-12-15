@@ -1,4 +1,4 @@
-# Tamacomu
+# Tamagumi
 
 A 2D web world where one person cares for a group of virtual creatures that talk with them and with each other, each with its own personality and memory.
 

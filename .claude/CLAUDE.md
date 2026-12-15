@@ -1,4 +1,4 @@
-# CLAUDE.md — Tamacomu
+# CLAUDE.md — Tamagumi
 
 A 2D web game where a User cares for and talks with their Gummies, built to learn AI engineering.
 
@@ -80,7 +80,7 @@ The user's decisions that always apply. Each one is an ADR in `docs/adr/`, with 
 
 ### Issue tracker
 
-Issues live in GitHub Issues for Eduard20CR/tamacomu and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for Eduard20CR/tamagumi and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Domain docs
 
