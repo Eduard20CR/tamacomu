@@ -24,8 +24,37 @@ def test_a_remote_url_without_tls_and_channel_binding_is_refused() -> None:
 
 
 def test_a_remote_url_that_only_asks_for_tls_is_refused() -> None:
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="sslmode=require&channel_binding=require"):
         Settings(database_url=f"postgresql://{NEON_HOST}?sslmode=require")
+
+
+def test_a_remote_url_with_another_sslmode_is_refused() -> None:
+    with pytest.raises(ValidationError, match="sslmode=require&channel_binding=require"):
+        Settings(
+            database_url=f"postgresql://{NEON_HOST}?sslmode=verify-full&channel_binding=require"
+        )
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "host=evil.example.com",
+        "hostaddr=203.0.113.5",
+        "service=neon",
+        "servicefile=/tmp/pg_service.conf",
+    ],
+)
+def test_a_url_whose_query_sends_the_connection_elsewhere_is_refused(query: str) -> None:
+    # libpq connects where the query says, not to the local host in the URL.
+    with pytest.raises(ValidationError, match="host, hostaddr, service or servicefile"):
+        Settings(database_url=f"postgresql://user:secret@localhost/db?{query}")
+
+
+def test_a_url_that_cannot_be_parsed_is_a_settings_error_that_hides_it() -> None:
+    with pytest.raises(ValidationError) as error:
+        Settings(database_url="not a url with secret")
+
+    assert "secret" not in str(error.value)
 
 
 def test_a_remote_url_with_neons_query_is_accepted() -> None:
