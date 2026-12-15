@@ -92,7 +92,7 @@ You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `ap
 | `DATABASE_MAX_OVERFLOW` | `5` | Extra connections it may open under load. Set `0` on AWS Lambda. |
 | `DATABASE_CONNECT_TIMEOUT_SECONDS` | `5` | How long it tries to connect before it gives up. |
 
-`docs/architecture.md` explains how the connection behaves locally and on Lambda.
+`DATABASE_URL` may be Neon's connection string as Neon gives it. With `sslmode=require` the API checks the server's certificate and hostname against the system's CAs; `channel_binding`, which asyncpg does not support, is dropped. `docs/architecture.md` explains how the connection behaves locally and on Lambda.
 
 1. Install the dependencies:
 

@@ -98,7 +98,7 @@ Rules:
 
 - Locally, the pool keeps up to 5 connections and opens up to 5 more under load (`DATABASE_POOL_SIZE`, `DATABASE_MAX_OVERFLOW`). On Lambda a container serves one request at a time, so both are set to `1` and `0`: each warm container holds one connection and reuses it across requests.
 - Before each use the pool checks the connection (pre-ping), and it replaces any connection older than 5 minutes. A container frozen between requests, or a connection Neon closed while idle, gets a fresh one instead of an error. Connecting gives up after `DATABASE_CONNECT_TIMEOUT_SECONDS` (5 s), and waiting for a free connection from the pool after 10 s.
-- `DATABASE_URL` may be Neon's connection string as Neon gives it, direct or pooled ([ADR-0004](adr/0004-database-on-neon.md)). Its `sslmode` is passed to asyncpg as `ssl`, and `channel_binding`, which asyncpg does not support, is dropped.
+- `DATABASE_URL` may be Neon's connection string as Neon gives it, direct or pooled ([ADR-0004](adr/0004-database-on-neon.md)). asyncpg does not support `channel_binding`, so it is dropped. Channel binding is what proves the server's identity, so TLS proves it instead: with `sslmode=require` (or `verify-ca`, `verify-full`) the API checks that the server's certificate is signed by a CA the system trusts and matches the hostname, and it refuses to connect otherwise. Neon's certificates are publicly trusted, and the Lambda runtime ships the system CAs. A URL with no `sslmode`, or with `disable` or `prefer`, as the local Postgres uses, connects as before.
 - Neon's pooled endpoint is PgBouncer in transaction mode, which breaks asyncpg's prepared statement cache. The cache is off, and each prepared statement gets a unique name. The same settings work against the local Postgres.
 
 `GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
@@ -154,4 +154,4 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | A cheap cloud model through a gateway | Swap models without changing code; provider still to be chosen | |
-| Hosting | AWS | Still to be chosen which services | |
+| Hosting | AWS | The API runs on AWS Lambda through AWS Lambda Web Adapter, with uvicorn unchanged; the rest of the hosting is still to be chosen | |

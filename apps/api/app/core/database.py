@@ -1,5 +1,7 @@
+import ssl
 from collections.abc import AsyncIterator
 from functools import lru_cache
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy.engine import URL, make_url
@@ -19,26 +21,41 @@ POOL_RECYCLE_SECONDS = 300
 POOL_TIMEOUT_SECONDS = 10
 
 
-def _asyncpg_url(database_url: str) -> URL:
-    """The libpq URL as asyncpg takes it.
+# The libpq `sslmode` values that require TLS. asyncpg checks a certificate only
+# against a root.crt file, so these get an SSL context that checks the certificate
+# and the hostname against the system's CAs instead.
+_SSLMODES_THAT_REQUIRE_TLS = {"require", "verify-ca", "verify-full"}
 
-    Neon's connection strings carry `sslmode` and `channel_binding`. asyncpg reads
-    SSL from `ssl` and does not know `channel_binding`, so it would fail to connect.
+
+def _asyncpg_connection(database_url: str) -> tuple[URL, dict[str, Any]]:
+    """The libpq URL as asyncpg takes it, and the `ssl` argument for asyncpg, if any.
+
+    Neon's connection strings carry `sslmode=require&channel_binding=require`.
+    asyncpg does not know `channel_binding`, so it is dropped. Channel binding was
+    what proved the server's identity, so TLS checks it instead: the server's
+    certificate must be signed by a CA the system trusts and match the hostname.
+    Neon's certificates are publicly trusted. Any other `sslmode` (local Postgres:
+    none, `disable` or `prefer`) is passed to asyncpg as it is.
     """
     url = make_url(database_url).set(drivername="postgresql+asyncpg")
     query = dict(url.query)
     query.pop("channel_binding", None)
-    if "sslmode" in query:
-        query["ssl"] = query.pop("sslmode")
-    return url.set(query=query)
+    sslmode = query.pop("sslmode", None)
+    url = url.set(query=query)
+    if sslmode is None:
+        return url, {}
+    if sslmode in _SSLMODES_THAT_REQUIRE_TLS:
+        return url, {"ssl": ssl.create_default_context()}
+    return url, {"ssl": sslmode}
 
 
 @lru_cache
 def get_engine() -> AsyncEngine:
     """The one async engine. The API reads and writes rows; Liquibase owns the schema."""
     settings = get_settings()
+    url, tls = _asyncpg_connection(settings.database_url)
     return create_async_engine(
-        _asyncpg_url(settings.database_url),
+        url,
         pool_size=settings.database_pool_size,
         max_overflow=settings.database_max_overflow,
         pool_timeout=POOL_TIMEOUT_SECONDS,
@@ -53,6 +70,7 @@ def get_engine() -> AsyncEngine:
             "statement_cache_size": 0,
             "prepared_statement_cache_size": 0,
             "prepared_statement_name_func": lambda: f"__asyncpg_{uuid4()}__",
+            **tls,
         },
     )
 
