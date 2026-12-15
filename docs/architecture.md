@@ -6,7 +6,7 @@ Tamacomu is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-No code exists yet. This page describes the agreed shape.
+Only the local database exists so far. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -57,6 +57,10 @@ C4Container
 ```
 
 The LLM API key lives only in the API. The browser never talks to the LLM.
+
+### Local database
+
+Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL`. Liquibase runs on the User's machine with its CLI, not in Docker, and applies `db/changelog/db.changelog-master.yaml` with `liquibase update`. The first changeset enables the `vector` extension.
 
 ## Main flows
 

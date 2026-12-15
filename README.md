@@ -34,7 +34,40 @@ Not in scope for now: queues, Redis, cron, Users meeting each other. Maybe later
 
 ## How to run it locally
 
-Not set up yet.
+### The database
+
+You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install/home.html). Only Postgres runs in Docker; Liquibase, the API and the web run on your machine.
+
+1. Copy the template and set your own password:
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   `.env.example` explains every variable. `.env` is ignored by git.
+
+2. Start Postgres with pgvector. Its data is kept in the `db-data` volume:
+
+   ```sh
+   docker compose up -d
+   ```
+
+3. Apply the changelog with the standard Liquibase command. It reads its settings (`LIQUIBASE_COMMAND_*`) from the environment, so load `.env` first:
+
+   ```sh
+   set -a; . ./.env; set +a
+   liquibase update
+   ```
+
+4. Check that pgvector is enabled:
+
+   ```sh
+   docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
+   ```
+
+Every schema change is a new changeset in `db/changelog/changesets/`, included in order by `db/changelog/db.changelog-master.yaml` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
+
+To stop the database, run `docker compose down`. Add `-v` to also delete its data.
 
 ## How to test it
 
