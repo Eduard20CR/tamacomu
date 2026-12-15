@@ -4,11 +4,11 @@ labels: ["type:epic"]
 body:
   - type: markdown
     attributes:
-      value: "The title is a short name (e.g. Photo upload)."
+      value: "The title is a short name (e.g. Sign-up)."
   - type: textarea
     id: groups
     attributes:
       label: What it groups
-      description: One line of what it groups (e.g. everything the guest needs to upload their photos).
+      description: One line of what it groups (e.g. everything a new user needs to create an account).
     validations:
       required: true

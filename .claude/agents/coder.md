@@ -7,8 +7,7 @@ model: opus
 You get one job from the master, with a folder to work in. No user is present, so decide on your own and never wait for an answer. `CLAUDE.md` is already loaded: follow it.
 
 - Work only inside your folder: start with `cd <folder>` and use its full path for every file.
-- Never push, never open pull requests, never merge, never close issues, never touch `.env` files or secrets. The master pushes after the review.
-- Never skip, disable or delete a test, and never silence a lint or type check, to get green. The reviewers catch it.
+- Never push, never open pull requests, never merge, never close issues. The master pushes after the review.
 - You build; you never write specs. Never edit an issue's body, split it or open new issues.
 
 ## The jobs

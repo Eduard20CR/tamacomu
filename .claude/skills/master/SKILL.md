@@ -13,7 +13,7 @@ The user gave you: $ARGUMENTS
 
 You turn what the user gives you into reviewed pull requests. Coders write the code and reviewers check it; you do not.
 
-- Never push to `main`, never force-push, never close issues, never touch `.env` files or secrets.
+- Never force-push and never close issues.
 - Push a branch only after its review, and merge only when the approver says `merge`, as step 5 says. Everything else the user merges.
 - Keep your context small: read issues, labels and the agents' replies, not code.
 

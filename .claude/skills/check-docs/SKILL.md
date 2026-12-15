@@ -9,9 +9,8 @@ Goal: after a sprint, the docs describe the code as it is now, and any clash wit
 
 ## Hard rules
 
-- Change only doc files: `.claude/CLAUDE.md`, `README.md`, `GLOSSARY.md`, `docs/architecture.md` and `docs/data-model.md`. Never change code, tests, config, workflows, issues or `.claude/pipeline.yml`.
+- Change only doc files: `.claude/CLAUDE.md`, `README.md`, `GLOSSARY.md`, `docs/architecture.md` and `docs/data-model.md`. Never change code, tests, config, workflows or issues.
 - Never change an ADR in `docs/adr/` or a golden rule in `CLAUDE.md`. When one clashes with the code, do not decide which is right: ask the user, and leave it as it is until they answer.
-- Never push to the default branch, never merge, never touch `.env` files or secrets.
 - Create nothing until the user confirms the plan, once.
 - Read only what you need: the merged pull requests' changed files and the doc sections they touch. Do not read the whole codebase.
 
@@ -26,6 +25,6 @@ Goal: after a sprint, the docs describe the code as it is now, and any clash wit
    - `GLOSSARY.md`: terms the code now names differently, and new domain terms.
    - `CLAUDE.md`: commands and paths it gives.
    - `docs/adr/` and the golden rules in `CLAUDE.md`: decisions the code no longer follows.
-4. **Show the plan, short.** One line per mismatch: the doc, what it says, what the code does, and the fix. Then each ADR or golden rule that clashes, as a question: "ADR-0004 says photos are kept 30 days, but the code deletes them after 7. Which is right?" Ask once: "Update these docs?" The user may drop any line first.
+4. **Show the plan, short.** One line per mismatch: the doc, what it says, what the code does, and the fix. Then each ADR or golden rule that clashes, as a question: "ADR-0004 says sessions last 30 days, but the code ends them after 7. Which is right?" Ask once: "Update these docs?" The user may drop any line first.
 5. **Apply.** Branch `docs-check/<YYYY-MM-DD>` from the latest default branch, fix only the confirmed lines, and open the pull request with `gh pr create`, following the repo's rules in `CLAUDE.md` (Overview in Spanish, the list of fixes, no `Closes #<n>`). The user merges it.
 6. **Report.** The pull request link, what changed, and the ADR questions still open. When the user answers one: if the ADR is right, offer a bug issue for the code (only on their yes); if the code is right, the decision changed, so write a new ADR that replaces it, in its own pull request.

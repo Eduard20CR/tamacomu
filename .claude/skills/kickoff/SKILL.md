@@ -9,12 +9,10 @@ Goal: take what the user decided with `/grill-with-docs` to a repo that is ready
 
 ## Hard rules
 
-- Talk to the user in Spanish. Write everything in the repo and in GitHub in English, except the Overview of a pull request, which is in Spanish.
-- Use the glossary's words in every doc and issue.
-- Never push to `main`. Docs go on a branch with a pull request.
+- Talk to the user in Spanish.
+- Docs go on a branch with a pull request.
 - Never create tasks. Tasks come out of refining each story, one per pull request.
 - Never create a milestone or put an issue in a sprint. Only `/plan-sprint` does that.
-- Never use the `ready-for-agent` label or the `codebase-design` skill.
 - Don't invent anything the user didn't decide. Mark it as pending.
 - Nothing is published to GitHub before the user approves the backlog, once.
 

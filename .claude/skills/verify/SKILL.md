@@ -10,7 +10,7 @@ Goal: show, with real output, that the change does what its task asks. The pull 
 ## Rules
 
 - Write only what you ran and saw. Never claim a check you did not run.
-- Never skip, disable or delete a test, and never silence a lint or type check, to get green. If a check fails, fix the cause, or stop as `blocked`.
+- If a check fails, fix the cause, or stop as `blocked`.
 - If the project has no tests or checks to run, do not pretend: say so in the evidence.
 
 ## Steps
@@ -25,5 +25,5 @@ Fill this in once per repo (ask Claude to do it from the README and the code). U
 
 - **Checks:** {for example `npm test && npm run lint && npm run build`}
 - **Start it:** {for example `npm run dev`, then open http://localhost:3000}
-- **Use a feature:** {for example `curl` the endpoint, drive the page with a browser, run the CLI, or run the game headless with `godot --headless --script tests/run.gd`}
+- **Use a feature:** {for example `curl` the endpoint, drive the page with a browser, or run the CLI}
 - **Stop it:** {for example Ctrl+C, or `docker compose down`}
