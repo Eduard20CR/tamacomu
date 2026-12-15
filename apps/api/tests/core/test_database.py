@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.pool import NullPool
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.core.database import get_engine, get_sessionmaker
 from app.main import app
 
@@ -47,8 +47,9 @@ def _clear_caches() -> None:
 
 
 @pytest.fixture
-def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
-    """A local DATABASE_URL with no TLS. Tests may set more variables before using the engine."""
+def database_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
+    """DATABASE_URL set and DATABASE_SSL unset, ignoring any .env. Tests may set more."""
+    monkeypatch.setitem(Settings.model_config, "env_file", None)
     monkeypatch.setenv("DATABASE_URL", DATABASE_URL)
     monkeypatch.delenv("DATABASE_SSL", raising=False)
     _clear_caches()
@@ -56,8 +57,8 @@ def env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
     _clear_caches()
 
 
-def test_health_is_an_error_when_neon_does_not_answer(env: pytest.MonkeyPatch) -> None:
-    env.setenv("DATABASE_SSL", "true")
+def test_health_is_an_error_when_neon_does_not_answer(database_env: pytest.MonkeyPatch) -> None:
+    database_env.setenv("DATABASE_SSL", "true")
 
     with TestClient(app) as client:
         response = client.get("/health")
@@ -66,15 +67,15 @@ def test_health_is_an_error_when_neon_does_not_answer(env: pytest.MonkeyPatch) -
     assert response.json() == {"status": "error", "database": "unreachable"}
 
 
-@pytest.mark.usefixtures("env")
+@pytest.mark.usefixtures("database_env")
 def test_the_engine_keeps_no_connections_open_between_requests() -> None:
     assert isinstance(get_engine().pool, NullPool)
 
 
 def test_a_neon_connection_verifies_the_server_certificate_and_hostname(
-    env: pytest.MonkeyPatch,
+    database_env: pytest.MonkeyPatch,
 ) -> None:
-    env.setenv("DATABASE_SSL", "true")
+    database_env.setenv("DATABASE_SSL", "true")
 
     tls = _arguments_given_to_the_driver()["ssl"]
 
@@ -83,12 +84,24 @@ def test_a_neon_connection_verifies_the_server_certificate_and_hostname(
     assert tls.check_hostname is True
 
 
-@pytest.mark.usefixtures("env")
-def test_a_local_connection_does_not_use_tls() -> None:
+@pytest.mark.usefixtures("database_env")
+def test_tls_is_verified_when_database_ssl_is_not_set() -> None:
+    tls = _arguments_given_to_the_driver()["ssl"]
+
+    assert isinstance(tls, ssl.SSLContext)
+    assert tls.verify_mode == ssl.CERT_REQUIRED
+    assert tls.check_hostname is True
+
+
+def test_a_local_connection_with_database_ssl_false_does_not_use_tls(
+    database_env: pytest.MonkeyPatch,
+) -> None:
+    database_env.setenv("DATABASE_SSL", "false")
+
     assert "ssl" not in _arguments_given_to_the_driver()
 
 
-@pytest.mark.usefixtures("env")
+@pytest.mark.usefixtures("database_env")
 def test_prepared_statements_are_not_kept_between_transactions_for_pgbouncer() -> None:
     arguments = _arguments_given_to_the_driver()
 
