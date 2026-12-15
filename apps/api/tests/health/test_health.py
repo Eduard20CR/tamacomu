@@ -9,7 +9,7 @@ from app.main import app
 
 
 class AnsweringRepository:
-    async def pgvector_version(self) -> str:
+    def pgvector_version(self) -> str:
         return "0.8.0"
 
 
@@ -30,7 +30,7 @@ def test_health_is_ok_when_the_database_answers(client: TestClient) -> None:
 
 
 class FailingRepository:
-    async def pgvector_version(self) -> str:
+    def pgvector_version(self) -> str:
         raise DatabaseUnreachableError
 
 
