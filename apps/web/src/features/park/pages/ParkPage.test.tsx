@@ -27,4 +27,28 @@ describe("the Park page", () => {
     expect(await screen.findByText(/API ok/)).toBeInTheDocument();
     expect(screen.getByText(/pgvector 0\.8\.1/)).toBeInTheDocument();
   });
+  it("shows an error when the API answers that it has no database", async () => {
+    server.use(
+      http.get("/health", () =>
+        HttpResponse.json(
+          { status: "error", database: "unreachable" },
+          { status: 503 },
+        ),
+      ),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("API error");
+    expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
+  });
+
+  it("shows an error when the API cannot be reached", async () => {
+    server.use(http.get("/health", () => HttpResponse.error()));
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("API error");
+    expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
+  });
 });
