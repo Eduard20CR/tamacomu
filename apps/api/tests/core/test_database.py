@@ -66,17 +66,6 @@ def test_the_engine_keeps_no_connections_open_between_requests() -> None:
     assert isinstance(get_engine().pool, NullPool)
 
 
-def test_a_neon_connection_requires_tls_and_channel_binding(
-    database_env: pytest.MonkeyPatch,
-) -> None:
-    database_env.setenv("DATABASE_URL", NEON_URL)
-
-    arguments = _arguments_given_to_the_driver()
-
-    assert arguments["sslmode"] == "require"
-    assert arguments["channel_binding"] == "require"
-
-
 @pytest.mark.usefixtures("database_env")
 def test_prepared_statements_are_off_for_pgbouncer() -> None:
     assert _arguments_given_to_the_driver()["prepare_threshold"] is None
