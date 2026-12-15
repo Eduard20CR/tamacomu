@@ -1,8 +1,7 @@
 from collections.abc import Iterator
 from functools import lru_cache
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import Depends
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
@@ -33,6 +32,3 @@ def get_sessionmaker() -> sessionmaker[Session]:
 def get_session() -> Iterator[Session]:
     with get_sessionmaker()() as session:
         yield session
-
-
-SessionDep = Annotated[Session, Depends(get_session)]

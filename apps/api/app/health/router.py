@@ -1,8 +1,9 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Response, status
+from sqlalchemy.orm import Session
 
-from app.core.database import SessionDep
+from app.core.database import get_session
 from app.health.repository import HealthRepository
 from app.health.schemas import HealthError, HealthOk
 from app.health.service import HealthService
@@ -10,7 +11,7 @@ from app.health.service import HealthService
 router = APIRouter()
 
 
-def get_health_repository(session: SessionDep) -> HealthRepository:
+def get_health_repository(session: Annotated[Session, Depends(get_session)]) -> HealthRepository:
     return HealthRepository(session)
 
 
