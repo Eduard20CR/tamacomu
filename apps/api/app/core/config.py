@@ -14,8 +14,9 @@ class Settings(BaseSettings):
 
     # An asyncpg URL: postgresql+asyncpg://user:password@host:port/database
     database_url: str
-    # True on Neon: connect with TLS and verify the server's certificate and hostname.
-    database_ssl: bool = False
+    # Connect with TLS and verify the server's certificate and hostname. Only the local
+    # Postgres, which has no TLS, sets it to false.
+    database_ssl: bool = True
 
 
 @lru_cache
