@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database and the API skeleton with its health check exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its health check, and the web skeleton with an empty Park and the API status exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -63,6 +63,37 @@ The LLM API key lives only in the API. The browser never talks to the LLM.
 Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from the root `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL` in `apps/api/.env`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `db/.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them.
 
 Each piece has its own local `.env`, ignored by git, with a `.env.example` beside it: the root one for Docker Compose, `apps/api/.env` for the API and `db/.env` for Liquibase. No piece reads another's. In production there is no `.env`: each piece gets its variables from where it runs. The first changeset enables the `vector` extension.
+
+### Web structure
+
+The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` template) and is managed with npm, on Node 24 LTS (`.nvmrc`). It uses React, React Router for pages, TanStack Query for server data and Phaser for the Park. Its code is organized by feature:
+
+```
+apps/web/
+├── package.json          dependencies and the scripts: dev, build, test, lint, format, typecheck
+├── vite.config.ts        the dev proxy to the API and the Vitest settings
+├── eslint.config.js      made by `npm init @eslint/config`
+├── test/                 test setup: jest-dom matchers and the MSW server
+└── src/
+    ├── main.tsx          the Vite entry: renders core/App
+    ├── core/             what exists once
+    │   ├── App.tsx       the providers (TanStack Query) and the router
+    │   └── http.ts       the HTTP client: fetches JSON, throws HttpError on a non-2xx answer
+    ├── shared/           reusable pieces with no domain (empty for now)
+    └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
+        ├── health/       api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
+        └── park/
+            ├── pages/ParkPage.tsx       the page at /
+            ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
+            └── game/                    the Phaser code: the Park scene, with only a background
+```
+
+Rules:
+
+- `core/` and `shared/` import nothing from the features. A feature uses another only through its components or hooks.
+- React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
+- The web calls the API with relative paths. In development Vite's dev proxy sends `/health` to `http://127.0.0.1:8000`, so there is no CORS.
+- Tests are next to the code they test, render the app with React Testing Library, answer the API with MSW and replace Phaser with a fake through `vi.mock`, because Phaser cannot draw in jsdom.
 
 ### API structure
 
