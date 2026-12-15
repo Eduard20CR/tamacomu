@@ -57,6 +57,13 @@ def test_a_url_that_cannot_be_parsed_is_a_settings_error_that_hides_it() -> None
     assert "secret" not in str(error.value)
 
 
+def test_a_url_with_a_bad_port_is_a_settings_error_that_hides_it() -> None:
+    with pytest.raises(ValidationError) as error:
+        Settings(database_url="postgresql://u:secret@h.neon.tech:secret/db")
+
+    assert "secret" not in str(error.value)
+
+
 def test_a_remote_url_with_neons_query_is_accepted() -> None:
     url = f"postgresql://{NEON_HOST}?sslmode=require&channel_binding=require"
 
