@@ -1,0 +1,3 @@
+# Liquibase owns the database schema
+
+Every change to the database schema (tables, columns, indexes, extensions) is a Liquibase changeset in `db/changelog/`, written in SQL and applied by hand with the Liquibase CLI. The API reads and writes rows but never creates or alters the schema: no Alembic and no `create_all()`; its SQLAlchemy models only describe tables Liquibase already made. We picked Liquibase over Alembic because the user has used it on several projects, it has always worked well, and it is reliable. The cost is a second tool, in Java, next to a Python backend, and models that can drift from the real schema.
