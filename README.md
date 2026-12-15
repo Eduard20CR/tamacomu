@@ -127,6 +127,8 @@ uv run mypy                   # type check, strict
 
 The tests do not need the database: they swap each repository for a fake.
 
+In VS Code, open the repo root and run `uv sync` once: the root `pyrightconfig.json` points Pylance at `apps/api/.venv`, so imports resolve with no interpreter to select. Its type checking is off on purpose, because mypy strict is the type checker; Pylance only needs to find the packages.
+
 ## How it is deployed
 
 Not set up yet. The app will run on AWS, with its database on Neon.
