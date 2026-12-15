@@ -73,6 +73,7 @@ def test_the_pool_size_comes_from_the_settings() -> None:
 
     assert isinstance(pool, QueuePool)
     assert pool.size() == 1
+    assert pool._max_overflow == 0  # QueuePool has no public getter for it
 
 
 @pytest.mark.usefixtures("lambda_settings")
@@ -98,3 +99,13 @@ def test_a_local_connection_string_without_sslmode_does_not_require_tls(
         _clear_caches()
 
     assert "ssl" not in arguments
+
+
+@pytest.mark.usefixtures("lambda_settings")
+def test_prepared_statements_are_not_cached_and_have_unique_names_for_pgbouncer() -> None:
+    arguments = _arguments_given_to_the_driver()
+
+    assert arguments["statement_cache_size"] == 0
+    assert arguments["prepared_statement_cache_size"] == 0
+    name = arguments["prepared_statement_name_func"]
+    assert name() != name()
