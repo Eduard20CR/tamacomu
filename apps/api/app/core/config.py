@@ -12,11 +12,8 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
 
-    # An asyncpg URL: postgresql+asyncpg://user:password@host:port/database
+    # A libpq URL. On Neon it keeps ?sslmode=require&channel_binding=require.
     database_url: str
-    # Connect with TLS and verify the server's certificate and hostname. Only the local
-    # Postgres, which has no TLS, sets it to false.
-    database_ssl: bool = True
 
 
 @lru_cache

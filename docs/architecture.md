@@ -74,7 +74,7 @@ apps/api/
 │   ├── main.py           creates the FastAPI app and registers each feature's router
 │   ├── core/             only what every feature shares
 │   │   ├── config.py     settings with pydantic-settings, from the environment or the repo's .env
-│   │   └── database.py   the async SQLAlchemy engine and session
+│   │   └── database.py   the SQLAlchemy engine and session
 │   └── health/           one folder per feature
 │       ├── router.py     HTTP: paths, status codes, dependencies
 │       ├── service.py    the feature's rules
@@ -95,12 +95,12 @@ Rules:
 
 ### Database connection
 
-`core/database.py` holds one async SQLAlchemy engine per process, with asyncpg. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The same settings work in both:
+`core/database.py` holds one SQLAlchemy engine per process, with psycopg 3 (`psycopg[binary]`, which ships its own libpq, so it also runs on Lambda). It is synchronous, and so are the routes, services and repositories: on Lambda each container serves one request at a time, so async would add nothing. The API runs under uvicorn both locally and on AWS Lambda, where the AWS Lambda Web Adapter starts the same uvicorn app unchanged. The same settings work in both:
 
 - No connection pool in the API (`NullPool`): each request opens its own connection and closes it at the end. On Neon the API uses the pooled endpoint, whose PgBouncer does the pooling ([ADR-0004](adr/0004-database-on-neon.md)). So a Lambda container frozen between requests never holds a stale connection. Connecting gives up after 10 s.
-- `DATABASE_URL` is in the form asyncpg takes: `postgresql+asyncpg://user:password@host:port/database`, with no `?query` part. Neon's string (`postgresql://...?sslmode=require&channel_binding=require`) is rewritten by hand once, when it is set: `postgresql+asyncpg://` and no query. The query must go because SQLAlchemy's asyncpg dialect turns it into keyword arguments for `asyncpg.connect()`, which has no `sslmode` or `channel_binding` parameter.
-- TLS is on by default (`DATABASE_SSL` unset or `true`, as on Neon): the API connects with TLS and checks that the server's certificate is signed by a CA the system trusts and matches the hostname; otherwise it refuses to connect. This replaces channel binding, which asyncpg does not support, as the proof of the server's identity. Neon's certificates are publicly trusted, and the Lambda runtime ships the system CAs. A forgotten setting fails closed: with no `ssl` argument asyncpg would fall back to `prefer`, which checks no certificate and may connect in plaintext. asyncpg's own `ssl=require` checks the certificate only against `~/.postgresql/root.crt`, and its `verify-full` refuses to connect without that file, which Lambda does not have. Only the local Postgres, which has no TLS, sets `DATABASE_SSL=false`.
-- PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: asyncpg's statement cache is off (`statement_cache_size=0`), which also leaves its prepared statements unnamed, and SQLAlchemy's is off too (`prepared_statement_cache_size=0`).
+- `DATABASE_URL` is a libpq URL: `postgresql://user:password@host:port/database`. Since SQLAlchemy 2.1, `postgresql://` uses psycopg 3, so Neon's string is used exactly as Neon gives it, and psycopg hands its query to libpq.
+- On Neon the URL must keep `?sslmode=require&channel_binding=require`. `sslmode=require` makes the connection use TLS, and `channel_binding=require` makes the server prove, during SCRAM authentication, that it knows the password and owns the TLS channel, so a server that is not Neon cannot pass. Without them, libpq defaults to `sslmode=prefer`, which may connect in plaintext and checks nothing. The local Postgres, which has no TLS, uses a URL with no query.
+- PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
 
 `GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 

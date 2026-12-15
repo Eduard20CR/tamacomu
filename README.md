@@ -84,14 +84,9 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 ### The API
 
-You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads two settings from the environment or from `.env` at the repo root (see `.env.example`):
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads one setting, `DATABASE_URL`, from the environment or from `.env` at the repo root (see `.env.example`). Locally it is `postgresql://user:password@localhost:port/database`, with no `?query` part.
 
-| Variable | Default | What it sets |
-| --- | --- | --- |
-| `DATABASE_URL` | none | `postgresql+asyncpg://user:password@host:port/database`, with no `?query` part |
-| `DATABASE_SSL` | `true` | TLS that verifies the server's certificate and hostname. Set `false` only for the local Postgres, which has no TLS |
-
-Neon gives `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. To use it, change `postgresql://` to `postgresql+asyncpg://`, and drop everything from `?`. Leave `DATABASE_SSL` unset, or `true`. `docs/architecture.md` explains why.
+On Neon, use the pooled string exactly as Neon gives it: `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`. Keep `?sslmode=require&channel_binding=require`: without it the connection may fall back to plaintext, and nothing checks that the server is Neon. `docs/architecture.md` explains why.
 
 1. Install the dependencies:
 

@@ -1,50 +1,38 @@
-import ssl
-from collections.abc import AsyncIterator
+from collections.abc import Iterator
 from functools import lru_cache
 from typing import Annotated, Any
 
 from fastapi import Depends
-from sqlalchemy.ext.asyncio import (
-    AsyncEngine,
-    AsyncSession,
-    async_sessionmaker,
-    create_async_engine,
-)
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
 
 
 @lru_cache
-def get_engine() -> AsyncEngine:
-    """The async engine. The API reads and writes rows; Liquibase owns the schema."""
-    settings = get_settings()
+def get_engine() -> Engine:
+    """The engine. The API reads and writes rows; Liquibase owns the schema."""
     connect_args: dict[str, Any] = {
         # Seconds to wait for the database to answer when connecting.
-        "timeout": 10,
+        "connect_timeout": 10,
         # Neon's pooler (PgBouncer, transaction mode) may move each transaction to another
-        # server connection, so no prepared statement may outlive its transaction:
-        # asyncpg keeps none and leaves them unnamed...
-        "statement_cache_size": 0,
-        # ...and SQLAlchemy keeps none either.
-        "prepared_statement_cache_size": 0,
+        # server connection, so psycopg must not prepare statements.
+        "prepare_threshold": None,
     }
-    if settings.database_ssl:
-        # TLS that checks the certificate and hostname against the system's CAs.
-        connect_args["ssl"] = ssl.create_default_context()
     # NullPool: each request opens its own connection and closes it. Neon's pooler does
     # the pooling, and a frozen Lambda container never holds a stale connection.
-    return create_async_engine(settings.database_url, poolclass=NullPool, connect_args=connect_args)
+    return create_engine(get_settings().database_url, poolclass=NullPool, connect_args=connect_args)
 
 
 @lru_cache
-def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
-    return async_sessionmaker(get_engine(), expire_on_commit=False)
+def get_sessionmaker() -> sessionmaker[Session]:
+    return sessionmaker(get_engine(), expire_on_commit=False)
 
 
-async def get_session() -> AsyncIterator[AsyncSession]:
-    async with get_sessionmaker()() as session:
+def get_session() -> Iterator[Session]:
+    with get_sessionmaker()() as session:
         yield session
 
 
-SessionDep = Annotated[AsyncSession, Depends(get_session)]
+SessionDep = Annotated[Session, Depends(get_session)]

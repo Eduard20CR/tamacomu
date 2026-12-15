@@ -1,6 +1,6 @@
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import Session
 
 
 class DatabaseUnreachableError(Exception):
@@ -8,13 +8,13 @@ class DatabaseUnreachableError(Exception):
 
 
 class HealthRepository:
-    def __init__(self, session: AsyncSession) -> None:
+    def __init__(self, session: Session) -> None:
         self._session = session
 
-    async def pgvector_version(self) -> str | None:
+    def pgvector_version(self) -> str | None:
         """The installed pgvector version, or None if the extension is not enabled."""
         try:
-            result = await self._session.execute(
+            result = self._session.execute(
                 text("SELECT extversion FROM pg_extension WHERE extname = 'vector'")
             )
         except (SQLAlchemyError, OSError) as error:

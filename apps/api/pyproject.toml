@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "Tamagumi's API: game rules, Turns and every LLM call"
 requires-python = ">=3.15"
 dependencies = [
-    "asyncpg>=0.32.0",
     "fastapi>=0.168.1",
+    "psycopg[binary]>=3.3.10",
     "pydantic-settings>=2.16.4",
-    "sqlalchemy[asyncio]>=2.1.10",
+    "sqlalchemy>=2.1.10",
     "uvicorn>=0.57.0",
 ]
 

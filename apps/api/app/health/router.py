@@ -25,11 +25,11 @@ def get_health_service(
     response_model=HealthOk | HealthError,
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthError}},
 )
-async def health(
+def health(
     service: Annotated[HealthService, Depends(get_health_service)],
     response: Response,
 ) -> HealthOk | HealthError:
-    result = await service.check()
+    result = service.check()
     if isinstance(result, HealthError):
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return result
