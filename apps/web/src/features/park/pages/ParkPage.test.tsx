@@ -39,7 +39,9 @@ describe("the Park page", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("API error");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "API error: the database does not answer",
+    );
     expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
   });
 
@@ -48,7 +50,9 @@ describe("the Park page", () => {
 
     render(<App />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("API error");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "API error: the API does not answer",
+    );
     expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
   });
 });
