@@ -60,7 +60,9 @@ The LLM API key lives only in the API. The browser never talks to the LLM.
 
 ### Local database
 
-Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them. The first changeset enables the `vector` extension.
+Locally, `docker-compose.yml` runs only Postgres with pgvector (the `pgvector/pgvector` image), bound to `127.0.0.1`, with its data in a volume. Its user, password and name come from the root `.env`, whose template is `.env.example`; the API reaches it through `DATABASE_URL` in `apps/api/.env`. Liquibase runs on the developer's machine with its CLI, not in Docker. Its project in `db/` was created with `liquibase init project` ([ADR-0006](adr/0006-liquibase-project-layout.md)): `db/liquibase.properties` holds the connection and defaults with no password, which Liquibase reads from `LIQUIBASE_COMMAND_PASSWORD` in `db/.env`; `db/changelog-root.yaml` includes, in order, the changesets in `db/changelogs/<version>/`. `liquibase update`, run from `db/`, applies them.
+
+Each piece has its own local `.env`, ignored by git, with a `.env.example` beside it: the root one for Docker Compose, `apps/api/.env` for the API and `db/.env` for Liquibase. No piece reads another's. In production there is no `.env`: each piece gets its variables from where it runs. The first changeset enables the `vector` extension.
 
 ### API structure
 
@@ -73,7 +75,7 @@ apps/api/
 ├── app/
 │   ├── main.py           creates the FastAPI app and registers each feature's router
 │   ├── core/             only what every feature shares
-│   │   ├── config.py     settings with pydantic-settings, from the environment or the repo's .env
+│   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
 │   │   └── database.py   the SQLAlchemy engine and session
 │   └── health/           one folder per feature
 │       ├── router.py     HTTP: paths, status codes, dependencies

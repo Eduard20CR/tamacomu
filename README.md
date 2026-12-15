@@ -38,13 +38,15 @@ Not in scope for now: queues, Redis, cron, Users meeting each other. Maybe later
 
 You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install/home.html). Only Postgres runs in Docker; Liquibase, the API and the web run on your machine.
 
-1. Copy the template and set your own password:
+1. Copy the templates and set your own password in each. Every piece has its own `.env`, and no piece reads another's:
 
    ```sh
-   cp .env.example .env
+   cp .env.example .env                    # Docker Compose: POSTGRES_*
+   cp db/.env.example db/.env              # Liquibase: LIQUIBASE_COMMAND_PASSWORD
+   cp apps/api/.env.example apps/api/.env  # the API: DATABASE_URL
    ```
 
-   `.env.example` explains every variable. `.env` is ignored by git.
+   Each `.env.example` explains its variables. The same password goes in the three files. Every `.env` is ignored by git.
 
 2. Start Postgres with pgvector. Its data is kept in the `db-data` volume:
 
@@ -52,19 +54,18 @@ You need Docker and the [Liquibase CLI](https://docs.liquibase.com/start/install
    docker compose up -d
    ```
 
-3. Apply the changelog with the standard Liquibase command. Run it from the repo root as shown: it loads `.env` into the shell, then runs `liquibase update` inside `db/`, where Liquibase finds `liquibase.properties`:
+3. Apply the changelog with the standard Liquibase command. Run it from the repo root as shown: inside `db/`, where Liquibase finds `liquibase.properties`, it loads `db/.env` and runs `liquibase update`. The parentheses keep those variables out of your shell:
 
    ```sh
-   set -a; . ./.env; set +a
-   (cd db && liquibase update)
+   (cd db && set -a && . ./.env && set +a && liquibase update)
    ```
 
-   `db/liquibase.properties` holds the connection and defaults, with no password. Liquibase reads the password from `LIQUIBASE_COMMAND_PASSWORD`, which `.env` sets from `POSTGRES_PASSWORD`, so the password lives only in `.env`. Any `LIQUIBASE_COMMAND_*` variable overrides the same setting in `liquibase.properties`.
+   `db/liquibase.properties` holds the connection and defaults, with no password. Liquibase reads the password from `LIQUIBASE_COMMAND_PASSWORD` in `db/.env`. Any `LIQUIBASE_COMMAND_*` variable overrides the same setting in `liquibase.properties`.
 
 4. Check that pgvector is enabled:
 
    ```sh
-   docker compose exec db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT extversion FROM pg_extension WHERE extname = 'vector'"
+   docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dx vector"'
    ```
 
 The Liquibase project in `db/` was created with `liquibase init project` ([ADR-0006](docs/adr/0006-liquibase-project-layout.md)):
@@ -84,7 +85,7 @@ To stop the database, run `docker compose down`. Add `-v` to also delete its dat
 
 ### The API
 
-You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads one setting, `DATABASE_URL`, from the environment or from `.env` at the repo root (see `.env.example`). Locally it is `postgresql://user:password@localhost:port/database`, with no `?query` part.
+You need [uv](https://docs.astral.sh/uv/). It installs the Python version in `apps/api/.python-version` if you do not have it. The API reads one setting, `DATABASE_URL`, from the environment or from `apps/api/.env` (see `apps/api/.env.example`). Locally it is `postgresql://user:password@localhost:port/database`, with no `?query` part.
 
 On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_binding=require`: `postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<db>?sslmode=require&channel_binding=require`.
 
