@@ -1,26 +1,55 @@
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { server } from "../../../../test/server";
 import { App } from "../../../core/App";
 
-// Phaser cannot draw in jsdom, so the game runs on a fake Phaser.
+type FakeGame = {
+  config: { parent?: HTMLElement; scene?: unknown };
+  destroyed: boolean;
+};
+
+// Phaser cannot draw in jsdom, so the game runs on a fake Phaser that
+// records each Game it is asked to create.
+const games = vi.hoisted((): FakeGame[] => []);
+
 vi.mock("phaser", () => {
-  class Scene {}
+  class Scene {
+    readonly config: unknown;
+    constructor(config?: unknown) {
+      this.config = config;
+    }
+  }
   class Game {
-    destroy() {}
+    readonly config: FakeGame["config"];
+    destroyed = false;
+    constructor(config: FakeGame["config"]) {
+      this.config = config;
+      games.push(this);
+    }
+    destroy() {
+      this.destroyed = true;
+    }
   }
   const Phaser = { AUTO: 0, Game, Scene };
   return { ...Phaser, default: Phaser };
 });
 
+beforeEach(() => {
+  games.length = 0;
+});
+
+function answerHealthy() {
+  server.use(
+    http.get("/health", () =>
+      HttpResponse.json({ status: "ok", database: "ok", pgvector: "0.8.1" }),
+    ),
+  );
+}
+
 describe("the Park page", () => {
   it('shows "API ok" and the pgvector version when the API is healthy', async () => {
-    server.use(
-      http.get("/health", () =>
-        HttpResponse.json({ status: "ok", database: "ok", pgvector: "0.8.1" }),
-      ),
-    );
+    answerHealthy();
 
     render(<App />);
 
@@ -54,5 +83,21 @@ describe("the Park page", () => {
       "API error: the API does not answer",
     );
     expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
+  });
+  it("mounts the Park game in the page and stops it when the page goes away", async () => {
+    answerHealthy();
+
+    const { unmount } = render(<App />);
+
+    await screen.findByText(/API ok/);
+    const game = games.at(-1);
+    expect(game).toBeDefined();
+    expect(game?.config.parent).toBeInstanceOf(HTMLElement);
+    expect(document.body).toContainElement(game?.config.parent ?? null);
+    expect(game?.config.scene).toMatchObject({ config: { key: "Park" } });
+
+    unmount();
+
+    expect(game?.destroyed).toBe(true);
   });
 });
