@@ -1,7 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Response, status
 
 from app.core.database import SessionDep
 from app.health.repository import HealthRepository
@@ -23,15 +22,14 @@ def get_health_service(
 
 @router.get(
     "/health",
-    response_model=HealthOk,
+    response_model=HealthOk | HealthError,
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthError}},
 )
 async def health(
     service: Annotated[HealthService, Depends(get_health_service)],
-) -> HealthOk | JSONResponse:
+    response: Response,
+) -> HealthOk | HealthError:
     result = await service.check()
     if isinstance(result, HealthError):
-        return JSONResponse(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content=result.model_dump()
-        )
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return result
