@@ -9,8 +9,7 @@ Goal: after a long work session or a sprint, leave the repo with no stale branch
 
 ## Hard rules
 
-- Never push to the default branch, never merge, never force-push, never rebase someone's branch.
-- Never touch `.env` files or secrets.
+- Never force-push and never rebase someone's branch.
 - Never delete anything before the user confirms the plan: one confirmation for the whole plan.
 - Never touch a branch or worktree with uncommitted changes: report it.
 - Only delete remote branches the user created (check the pull request author or the last committer). Leave other people's branches alone.

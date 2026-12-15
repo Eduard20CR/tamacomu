@@ -6,7 +6,7 @@ A 2D web game where a User cares for and talks with their Gummies, built to lear
 
 - `docs/` and `GLOSSARY.md` are the source of truth. Before any work, read the parts that apply.
 - Use the words in `GLOSSARY.md` in code, issues, pull requests and docs. If a word is missing or means something else, ask the user. Do not change the glossary on your own.
-- Use the `mattpocock-skills` plugin's skills as they are. `docs/agents/issue-tracker.md` says where the issues live. This project does not use the `ready-for-agent` label or the `codebase-design` skill: ignore them.
+- Use the `mattpocock-skills` plugin's skills as they are. `docs/agents/issue-tracker.md` says where the issues live.
 
 ## Language
 
@@ -17,23 +17,15 @@ Everything in the repo is in English: code, docs, commits and pull requests. The
 - An epic groups stories and technical items. Each story or technical item is split into tasks. A task is one pull request.
 - A sprint is a GitHub milestone. The backlog is every issue with no milestone.
 - Only tasks are coded. Stories and technical items are not built directly.
-- Each issue has one `type:*` label. Stories and technical items also have a `size:*` and a `priority:*` label. If a label does not exist yet, create it.
+- Each issue has one `type:*` label. Stories and technical items also have a `size:*` and a `priority:*` label.
   - Size: `S` is 1 or 2 pull requests. `M` is 3 to 5. `L` is more, and is split before it enters a sprint.
   - Priority: `high`, the app is useless without it. `medium`, important, but the app works without it. `low`, nice to have.
-
-## Who does what
-
-- **The user** writes and approves the specs, plans sprints with `plan-sprint`, and merges what comes to them.
-- **`/master`** takes a milestone, an issue or a pull request, and sends coders. When the three reviewers say ok, it pushes the work and opens the pull request, and merges it if the `approver` says it is safe. Only it sets the `needs-fix` and `needs-human` labels.
-- **The `coder` agent** builds one task, or fixes it. It finishes only when the tests and the lint pass.
-- **The `security-reviewer`, `design-reviewer` and `code-reviewer` agents** check each finished task before it is pushed. They only read.
-- **The `approver` agent** decides, after the three reviewers, if a task merges on its own or waits for the user. High risk, login, permissions, payments, users' personal data and changes over 300 lines always wait for the user.
 
 ## Rules
 
 - Never push to `main`. Only the user merges, except what the master merges when the `approver` says `merge`.
 - One task, one branch, one pull request. The branch is `task/<n>`.
-- Do not start a task while an issue that blocks it is still open.
+- Do not start a task while an issue that blocks it, or blocks its story or technical item, is not done. An issue is done when it is closed, or when it has sub-issues and all of them are closed.
 - Create issues, or change docs, requirements or ADRs, only when the user asks. New issues use the forms in `.github/ISSUE_TEMPLATE/`.
 - Only the `plan-sprint` skill creates milestones or moves issues in or out of a sprint, and only after the user confirms.
 - While coding a task, do not write specs, ADRs or issues. If the change alters what `docs/architecture.md` or `docs/data-model.md` say, update them in the same pull request.
@@ -50,8 +42,6 @@ The body has, in this order:
 4. `Closes #<n>`.
 
 The reviewers check the work against that issue's acceptance criteria. Do all of them, and nothing the issue does not ask for.
-
-Before pushing, run the project's checks that apply (lint, typecheck, tests, build).
 
 ## Refining a story or technical item
 
@@ -72,23 +62,9 @@ The `coder` agent builds tasks on its own. When the user types `/implement #n` (
 4. Run the checks and the `verify` skill.
 5. Open the pull request as in "Pull requests".
 
-## Definition of Done
-
-- Every acceptance criterion met.
-- Tests pass in CI.
-- Golden rules respected.
-- Verified with the `verify` skill, with the evidence in the pull request.
-- Passed the review, then merged by the user, or by the master when the approver says it is safe.
-
-## Bugs
-
-- In this sprint's work: fix it inside that story.
-- In production, not urgent: a bug issue in the backlog.
-- Critical: a hotfix enters this sprint, and something of the same size leaves it.
-
 ## Golden rules
 
-The user's decisions that always apply (for example, how long a photo is kept). Each one is an ADR in `docs/adr/`, with one line here that links it. When the user sets a new one, write its ADR and its line in the same pull request.
+The user's decisions that always apply. Each one is an ADR in `docs/adr/`, with one line here that links it. When the user sets a new one, write its ADR and its line in the same pull request.
 
 - The world runs only while the User has the game open: no catch-up, no cron, Turns started by the browser ([ADR-0001](../docs/adr/0001-world-runs-only-while-user-is-present.md))
 - The LLM decides, the code executes: damage, Health, Death, Needs and Affinity changes are applied by code ([ADR-0002](../docs/adr/0002-llm-decides-code-executes.md))
@@ -104,10 +80,6 @@ The user's decisions that always apply (for example, how long a photo is kept). 
 ### Issue tracker
 
 Issues live in GitHub Issues for Eduard20CR/tamacomu and are handled with the `gh` CLI. See `docs/agents/issue-tracker.md`.
-
-### Triage labels
-
-The five default triage labels (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 

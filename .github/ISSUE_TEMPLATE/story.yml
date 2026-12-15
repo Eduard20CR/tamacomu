@@ -6,7 +6,7 @@ body:
     id: story
     attributes:
       label: User story
-      description: e.g. As a guest, I want to upload up to 10 photos, so that they are in the event gallery.
+      description: e.g. As a reader, I want to save a book to a list, so that I can find it later.
       value: "As a <role>, I want (or need) <action>, so that <benefit>."
     validations:
       required: true

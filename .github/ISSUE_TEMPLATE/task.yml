@@ -25,7 +25,7 @@ body:
     id: seams
     attributes:
       label: Seams to test
-      description: Where the tests go, one per line (for example, "POST /photos" or "the export button"). Agreed when refining. If empty, the coder picks them.
+      description: Where the tests go, one per line (for example, "POST /users" or "the export button"). Agreed when refining. If empty, the coder picks them.
   - type: textarea
     id: files
     attributes:
