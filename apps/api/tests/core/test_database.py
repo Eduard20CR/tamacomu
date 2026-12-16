@@ -43,7 +43,10 @@ def _clear_caches() -> None:
 
 @pytest.fixture
 def database_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
-    """DATABASE_URL set to a local URL and the Cognito settings set, ignoring any .env. Tests may change it."""
+    """DATABASE_URL set to a local URL and the Cognito settings set, ignoring any .env.
+
+    Tests may change DATABASE_URL.
+    """
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     monkeypatch.setenv("DATABASE_URL", LOCAL_URL)
     monkeypatch.setenv("COGNITO_REGION", "us-east-1")

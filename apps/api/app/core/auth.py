@@ -26,16 +26,26 @@ def get_cognito_sub(
     if credentials is None:
         raise _unauthorized()
     token = credentials.credentials
-    signing_key = jwks_client.get_signing_key_from_jwt(token)
-    claims = jwt.decode(
-        token,
-        signing_key.key,
-        algorithms=["RS256"],
-        issuer=settings.cognito_issuer,
-    )
+    try:
+        signing_key = jwks_client.get_signing_key_from_jwt(token)
+        claims = jwt.decode(
+            token,
+            signing_key.key,
+            # Only RS256, so a token cannot choose a weaker algorithm.
+            algorithms=["RS256"],
+            issuer=settings.cognito_issuer,
+            options={"require": ["exp", "iss", "sub", "token_use", "client_id"]},
+        )
+    except jwt.PyJWKClientConnectionError:
+        # Cognito did not answer: that is the API's problem, not the token's.
+        raise
+    except jwt.PyJWTError as error:
+        raise _unauthorized() from error
+    # Cognito access tokens have no aud; client_id names the app client instead.
+    if (claims["token_use"], claims["client_id"]) != ("access", settings.cognito_client_id):
+        raise _unauthorized()
     sub: str = claims["sub"]
     return sub
-
 
 
 def _unauthorized() -> HTTPException:

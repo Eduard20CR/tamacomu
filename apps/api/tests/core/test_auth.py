@@ -106,7 +106,7 @@ def test_an_authorization_header_that_is_not_bearer_is_unauthorized(client: Test
             id="wrong issuer",
         ),
         pytest.param(access_token(client_id="another-client-id"), id="wrong client"),
-        pytest.param(access_token(token_use="id"), id="ID token"),
+        pytest.param(access_token(USER_POOL_KEY, **{"token_use": "id"}), id="ID token"),
         pytest.param("not-a-jwt", id="malformed"),
     ],
 )
