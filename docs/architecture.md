@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check, the web skeleton with an empty Park and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check and its access token check, the web skeleton with an empty Park and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -114,7 +114,8 @@ apps/api/
 │   ├── main.py           creates the FastAPI app and registers each feature's router under `/api`
 │   ├── core/             only what every feature shares
 │   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
-│   │   └── database.py   the SQLAlchemy engine and session
+│   │   ├── database.py   the SQLAlchemy engine and session
+│   │   └── auth.py       checks the Cognito access token
 │   └── status/           one folder per feature
 │       ├── router.py     HTTP: paths, status codes, dependencies
 │       ├── service.py    the feature's rules
@@ -146,6 +147,15 @@ Rules:
 - PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
 
 `GET /api/status` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
+
+### Access token check
+
+The web sends the Cognito access token, not the ID token, as `Authorization: Bearer <token>`. The dependency `get_cognito_sub` in `core/auth.py` checks it with PyJWT and returns its `sub`:
+
+- The settings `COGNITO_REGION`, `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are required, so the API does not start without them. The issuer, `https://cognito-idp.<region>.amazonaws.com/<user pool id>`, and the JWKS, `<issuer>/.well-known/jwks.json`, come from them.
+- Checks: an RS256 signature by a key in the User Pool's JWKS (no other algorithm is accepted), the issuer, `exp` with no leeway, the claims `exp`, `iss`, `sub`, `token_use` and `client_id` present, `token_use = access` (an ID token is rejected) and `client_id = COGNITO_CLIENT_ID`, because Cognito access tokens have no `aud`.
+- One `PyJWKClient` per process (`get_jwks_client`) keeps the JWK set in memory. It fetches it again after 5 minutes, and again when a token has an unknown `kid`, so a Cognito key rotation needs no restart.
+- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then refreshes it. If the JWKS cannot be fetched within 5 seconds, the API logs a warning and answers 503 with FastAPI's default body, not a 401.
 
 ### Infrastructure
 
