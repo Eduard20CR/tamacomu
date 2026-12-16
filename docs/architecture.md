@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its health check, and the web skeleton with an empty Park and the API status exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its health check, and the web skeleton with an empty Park and a page with the API status exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -73,15 +73,17 @@ apps/web/
 ├── package.json          dependencies and the scripts: dev, build, test, lint, format, typecheck
 ├── vite.config.ts        the dev proxy to the API and the Vitest settings
 ├── eslint.config.js      made by `npm init @eslint/config`
-├── test/                 test setup: jest-dom matchers and the MSW server
+├── test/                 test setup: jest-dom matchers, the MSW server and the fake Phaser
 └── src/
-    ├── main.tsx          the Vite entry: renders core/App
+    ├── main.tsx          the Vite entry: renders App
+    ├── App.tsx           the providers (TanStack Query) and the router
     ├── core/             what exists once
-    │   ├── App.tsx       the providers (TanStack Query) and the router
-    │   └── http.ts       the HTTP client: fetches JSON, throws HttpError on a non-2xx answer
+    │   └── client.ts     the HTTP client: fetches JSON, throws HttpError on a non-2xx answer
     ├── shared/           reusable pieces with no domain (empty for now)
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
-        ├── health/       api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
+        ├── health/
+        │   ├── pages/IndexHealth.tsx    the page at /health: the API status
+        │   └── api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
         └── park/
             ├── pages/ParkPage.tsx       the page at /
             ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
@@ -90,10 +92,10 @@ apps/web/
 
 Rules:
 
-- `shared/` imports nothing from the features; `core/` imports only the features' pages, for the router. A feature uses another only through its components or hooks.
+- `shared/` and `core/` import nothing from the features; only `App.tsx` imports the features' pages, for the router. A feature uses another only through its components or hooks.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
-- The web calls the API with relative paths. In development Vite's dev proxy sends `/health` to `http://127.0.0.1:8000`, so there is no CORS.
-- Tests are next to the code they test, render the app with React Testing Library, answer the API with MSW and replace Phaser with a fake through `vi.mock`, because Phaser cannot draw in jsdom.
+- The web calls the API with relative paths under `/api`, and no page path starts with `/api`, so a page and an API path never share a URL. In development Vite's dev proxy sends everything under `/api` to `http://127.0.0.1:8000`, so there is no CORS.
+- Tests are next to the code they test, render the app through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom.
 
 ### API structure
 
@@ -104,7 +106,7 @@ apps/api/
 ├── pyproject.toml        dependencies and the ruff, mypy and pytest settings
 ├── uv.lock
 ├── app/
-│   ├── main.py           creates the FastAPI app and registers each feature's router
+│   ├── main.py           creates the FastAPI app and registers each feature's router under `/api`
 │   ├── core/             only what every feature shares
 │   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
 │   │   └── database.py   the SQLAlchemy engine and session
@@ -124,6 +126,7 @@ Rules:
 - A feature uses another feature only through its service, never through its repository or models.
 - `core/` imports nothing from the features. What several features use goes in `core/`.
 - The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
+- Every path starts with `/api`: `main.py` registers each router with that prefix, so no path is left for the web's pages.
 - Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
 
 ### Database connection
@@ -135,7 +138,7 @@ Rules:
 - On Neon the URL must keep `?sslmode=require&channel_binding=require`. `sslmode=require` makes the connection use TLS, and `channel_binding=require` makes the server prove, during SCRAM authentication, that it knows the password and owns the TLS channel, so a server that is not Neon cannot pass. A local Postgres, which has no TLS, uses a plain URL.
 - PgBouncer in transaction mode may run each transaction on a different server connection, so no prepared statement may outlive its transaction: psycopg prepares none (`prepare_threshold=None`).
 
-`GET /health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
+`GET /api/health` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 
 ## Main flows
 
