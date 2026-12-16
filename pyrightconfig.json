@@ -1,7 +1,0 @@
-{
-  "venvPath": "apps/api",
-  "venv": ".venv",
-  "pythonVersion": "3.15",
-  "executionEnvironments": [{ "root": "apps/api" }],
-  "typeCheckingMode": "off"
-}
