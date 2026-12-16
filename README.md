@@ -158,6 +158,16 @@ npm run build           # production build in dist/
 
 The tests do not need the API: MSW answers `/api/status`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
 
+### The web's API types
+
+The web's types for the API are generated from the API's OpenAPI schema into `apps/web/src/api/schema.d.ts`, which is committed and never edited by hand ([ADR-0008](docs/adr/0008-openapi-schema-is-the-api-web-contract.md)). After changing the API's models or routes, regenerate it from the repo root and commit the result:
+
+```sh
+./scripts/generate-api-types.sh
+```
+
+It needs uv and the web's dependencies installed (`npm ci` in `apps/web`), but no server and no database.
+
 ## How it is deployed
 
 Not set up yet. The app will run on AWS, with its database on Neon.
