@@ -168,6 +168,8 @@ The web's types for the API are generated from the API's OpenAPI schema into `ap
 
 It needs uv and the web's dependencies installed (`npm ci` in `apps/web`), but no server and no database.
 
+The **Check OpenAPI contract** workflow (`.github/workflows/openapi-contract.yml`) runs this script on every pull request to `main` and fails the pull request if the committed `schema.d.ts` is stale.
+
 ## How it is deployed
 
 Not set up yet. The app will run on AWS, with its database on Neon.
