@@ -5,9 +5,10 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   server: {
-    // The browser calls the API on its own origin, so there is no CORS.
+    // The browser calls the API on its own origin, so there is no CORS. Every
+    // API path starts with /api, so one entry forwards the whole API.
     proxy: {
-      "/health": "http://127.0.0.1:8000",
+      "/api": "http://127.0.0.1:8000",
     },
   },
   test: {

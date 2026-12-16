@@ -1,4 +1,4 @@
-import { HttpError } from "../../../core/http";
+import { HttpError } from "../../../core/client";
 import { useHealth } from "../hooks/useHealth";
 
 export function ApiStatus() {

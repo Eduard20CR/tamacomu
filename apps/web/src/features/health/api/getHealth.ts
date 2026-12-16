@@ -1,4 +1,4 @@
-import { getJson } from "../../../core/http";
+import { getJson } from "../../../core/client";
 
 export type Health = {
   status: "ok";
@@ -7,5 +7,5 @@ export type Health = {
 };
 
 export function getHealth(): Promise<Health> {
-  return getJson<Health>("/health");
+  return getJson<Health>("/api/health");
 }
