@@ -1,6 +1,6 @@
 import { ApiStatus } from "../components/ApiStatus";
 
-export function IndexHealth() {
+export function IndexApiStatus() {
   return (
     <main>
       <h1>API status</h1>
