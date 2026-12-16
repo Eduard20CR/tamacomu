@@ -23,6 +23,8 @@ def get_cognito_sub(
     settings: Annotated[Settings, Depends(get_settings)],
 ) -> str:
     """The `sub` of the Cognito access token in `Authorization: Bearer <token>`."""
+    if credentials is None:
+        raise _unauthorized()
     token = credentials.credentials
     signing_key = jwks_client.get_signing_key_from_jwt(token)
     claims = jwt.decode(
@@ -34,3 +36,11 @@ def get_cognito_sub(
     sub: str = claims["sub"]
     return sub
 
+
+
+def _unauthorized() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
