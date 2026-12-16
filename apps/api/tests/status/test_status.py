@@ -19,6 +19,9 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     # The API loads its settings when it starts; the fake repository never connects.
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     monkeypatch.setenv("DATABASE_URL", "postgresql://user:pass@localhost:5432/db")
+    monkeypatch.setenv("COGNITO_REGION", "us-east-1")
+    monkeypatch.setenv("COGNITO_USER_POOL_ID", "us-east-1_TestPool")
+    monkeypatch.setenv("COGNITO_CLIENT_ID", "test-client-id")
     get_settings.cache_clear()
     with TestClient(app) as test_client:
         yield test_client

@@ -49,10 +49,10 @@ def access_token(key: rsa.RSAPrivateKey = USER_POOL_KEY, **changes: Any) -> str:
     return jwt.encode(claims, key, algorithm="RS256", headers={"kid": "test-key"})
 
 
-test_app = FastAPI()
+whoami_app = FastAPI()
 
 
-@test_app.get("/whoami")
+@whoami_app.get("/whoami")
 def whoami(sub: Annotated[str, Depends(get_cognito_sub)]) -> dict[str, str]:
     return {"sub": sub}
 
@@ -65,10 +65,10 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     monkeypatch.setenv("COGNITO_USER_POOL_ID", USER_POOL_ID)
     monkeypatch.setenv("COGNITO_CLIENT_ID", CLIENT_ID)
     get_settings.cache_clear()
-    test_app.dependency_overrides[get_jwks_client] = UserPoolJwks
-    with TestClient(test_app) as test_client:
+    whoami_app.dependency_overrides[get_jwks_client] = UserPoolJwks
+    with TestClient(whoami_app) as test_client:
         yield test_client
-    test_app.dependency_overrides.clear()
+    whoami_app.dependency_overrides.clear()
     get_settings.cache_clear()
 
 
