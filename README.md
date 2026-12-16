@@ -118,7 +118,7 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
 
    ```sh
    cd apps/web
-   npm install
+   npm ci
    ```
 
 2. With the API running, start the web:
@@ -143,8 +143,6 @@ uv run mypy                   # type check, strict
 ```
 
 The tests do not need the database: they swap each repository for a fake.
-
-In VS Code, open the repo root and run `uv sync` once: the root `pyrightconfig.json` points Pylance at `apps/api/.venv`, so imports resolve with no interpreter to select. Its type checking is off on purpose, because mypy strict is the type checker; Pylance only needs to find the packages.
 
 ### The web
 
