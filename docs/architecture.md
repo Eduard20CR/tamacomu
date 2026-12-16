@@ -190,7 +190,7 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 
 1. The User opens a chat with a Gummy. The world pauses.
 2. The web sends the message to the API.
-3. The API builds the prompt: the Gummy's Personality and Quirk, its recent conversation and its Memories.
+3. The API builds the prompt: the Gummy's Personality and Quirk, the User's current name, its recent conversation and its Memories. Memories say "the User", never the name ([ADR-0011](adr/0011-memories-refer-to-the-user-by-role.md)).
 4. The LLM answers with validated structured output: what the Gummy says and how its Affinity for the User changes, within a small fixed range ([ADR-0002](adr/0002-llm-decides-code-executes.md)).
 5. The API applies the Affinity change and saves the exchange as the Gummy's Memory. Only that Gummy knows what was said.
 6. The web shows the answer. Closing the chat resumes the world.
