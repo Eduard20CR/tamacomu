@@ -105,7 +105,7 @@ On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_b
 3. Check that it reaches the database:
 
    ```sh
-   curl http://127.0.0.1:8000/api/health
+   curl http://127.0.0.1:8000/api/status
    ```
 
    It answers `{"status":"ok","database":"ok","pgvector":"<version>"}`, or 503 with `{"status":"error","database":"unreachable"}` if the database does not answer. The interactive API docs are at http://127.0.0.1:8000/docs.
@@ -156,7 +156,7 @@ npm run typecheck       # type check, with tsc --noEmit
 npm run build           # production build in dist/
 ```
 
-The tests do not need the API: MSW answers `/api/health`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
+The tests do not need the API: MSW answers `/api/status`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
 
 ## How it is deployed
 

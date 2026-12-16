@@ -22,7 +22,7 @@ def get_health_service(
 
 
 @router.get(
-    "/health",
+    "/status",
     response_model=HealthOk | HealthError,
     responses={status.HTTP_503_SERVICE_UNAVAILABLE: {"model": HealthError}},
 )

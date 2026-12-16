@@ -7,5 +7,5 @@ export type Health = {
 };
 
 export function getStatus(): Promise<Health> {
-  return getJson<Health>("/api/health");
+  return getJson<Health>("/api/status");
 }
