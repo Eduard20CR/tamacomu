@@ -7,6 +7,7 @@ class StatusOk(BaseModel):
     status: Literal["ok"] = "ok"
     database: Literal["ok"] = "ok"
     pgvector: str | None
+    contract_check: str | None = None
 
 
 class StatusError(BaseModel):
