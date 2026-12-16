@@ -82,7 +82,7 @@ apps/web/
     ├── shared/           reusable pieces with no domain (empty for now)
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
         ├── health/
-        │   ├── pages/IndexHealth.tsx    the page at /health: the API status
+        │   ├── pages/IndexHealth.tsx    the API status page, at /status
         │   └── api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
         └── park/
             ├── pages/ParkPage.tsx       the page at /

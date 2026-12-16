@@ -127,7 +127,7 @@ You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` 
    npm run dev
    ```
 
-3. Open http://localhost:5173. The Park page shows the empty Park. The health page, http://localhost:5173/health, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
+3. Open http://localhost:5173. The Park page shows the empty Park. The API status page, http://localhost:5173/status, shows "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
 
 ## How to test it
 

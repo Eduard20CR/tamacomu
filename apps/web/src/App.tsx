@@ -7,7 +7,7 @@ import { ParkPage } from "./features/park/pages/ParkPage";
 // Page paths never start with /api: that prefix belongs to the API.
 const routes = [
   { path: "/", element: <ParkPage /> },
-  { path: "/health", element: <IndexHealth /> },
+  { path: "/status", element: <IndexHealth /> },
 ];
 
 export function App() {
