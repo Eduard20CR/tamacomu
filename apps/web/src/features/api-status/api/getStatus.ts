@@ -6,6 +6,6 @@ export type Health = {
   pgvector: string;
 };
 
-export function getHealth(): Promise<Health> {
+export function getStatus(): Promise<Health> {
   return getJson<Health>("/api/health");
 }

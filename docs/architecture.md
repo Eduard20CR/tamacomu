@@ -83,7 +83,7 @@ apps/web/
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
         ├── api-status/
         │   ├── pages/IndexApiStatus.tsx the API status page, at /status
-        │   └── api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
+        │   └── api/getStatus.ts, hooks/useHealth.ts, components/ApiStatus.tsx
         └── park/
             ├── pages/ParkPage.tsx       the page at /
             ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
