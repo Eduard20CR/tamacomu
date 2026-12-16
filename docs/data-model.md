@@ -58,7 +58,7 @@ The exact columns of each table that exists, as its Liquibase changeset creates 
 
 ### users
 
-Created by `db/changelogs/v1.0.0/002-create-users.sql`. One row per User, added the first time they log in. No email is stored: Cognito keeps it.
+Created by `db/changelogs/v1.0.0/002-create-users.yaml`. One row per User, added the first time they log in. No email is stored: Cognito keeps it.
 
 | Column | Type | Rules |
 |--------|------|-------|

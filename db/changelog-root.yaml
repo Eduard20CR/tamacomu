@@ -5,5 +5,5 @@ databaseChangeLog:
       file: changelogs/v1.0.0/001-enable-pgvector.yaml
       relativeToChangelogFile: true
   - include:
-      file: changelogs/v1.0.0/002-create-users.sql
+      file: changelogs/v1.0.0/002-create-users.yaml
       relativeToChangelogFile: true
