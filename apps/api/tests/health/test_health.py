@@ -29,7 +29,7 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
 def test_health_is_ok_when_the_database_answers(client: TestClient) -> None:
     app.dependency_overrides[get_health_repository] = AnsweringRepository
 
-    response = client.get("/api/health")
+    response = client.get("/api/status")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok", "pgvector": "0.8.0"}
@@ -43,7 +43,7 @@ class FailingRepository:
 def test_health_is_an_error_when_the_database_does_not_answer(client: TestClient) -> None:
     app.dependency_overrides[get_health_repository] = FailingRepository
 
-    response = client.get("/api/health")
+    response = client.get("/api/status")
 
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unreachable"}
@@ -53,6 +53,6 @@ def test_health_is_only_under_the_api_prefix(client: TestClient) -> None:
     # Paths without /api belong to the web's pages.
     app.dependency_overrides[get_health_repository] = AnsweringRepository
 
-    response = client.get("/health")
+    response = client.get("/status")
 
     assert response.status_code == 404

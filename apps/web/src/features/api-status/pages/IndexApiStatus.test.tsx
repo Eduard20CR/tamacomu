@@ -10,7 +10,7 @@ beforeEach(() => {
 
 describe("the API status page", () => {
   it('is titled "API status"', async () => {
-    server.use(http.get("/api/health", () => HttpResponse.error()));
+    server.use(http.get("/api/status", () => HttpResponse.error()));
 
     render(<App />);
 
@@ -22,7 +22,7 @@ describe("the API status page", () => {
 
   it('shows "API ok" and the pgvector version when the API is healthy', async () => {
     server.use(
-      http.get("/api/health", () =>
+      http.get("/api/status", () =>
         HttpResponse.json({ status: "ok", database: "ok", pgvector: "0.8.1" }),
       ),
     );
@@ -35,7 +35,7 @@ describe("the API status page", () => {
 
   it("shows an error when the API answers that it has no database", async () => {
     server.use(
-      http.get("/api/health", () =>
+      http.get("/api/status", () =>
         HttpResponse.json(
           { status: "error", database: "unreachable" },
           { status: 503 },
@@ -52,7 +52,7 @@ describe("the API status page", () => {
   });
 
   it("shows an error when the API cannot be reached", async () => {
-    server.use(http.get("/api/health", () => HttpResponse.error()));
+    server.use(http.get("/api/status", () => HttpResponse.error()));
 
     render(<App />);
 

@@ -55,7 +55,7 @@ def test_health_is_an_error_when_neon_does_not_answer(database_env: pytest.Monke
     database_env.setenv("DATABASE_URL", NEON_URL)
 
     with TestClient(app) as client:
-        response = client.get("/api/health")
+        response = client.get("/api/status")
 
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unreachable"}
