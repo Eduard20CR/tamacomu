@@ -81,7 +81,7 @@ apps/web/
     │   └── client.ts     the HTTP client: fetches JSON, throws HttpError on a non-2xx answer
     ├── shared/           reusable pieces with no domain (empty for now)
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
-        ├── health/
+        ├── api-status/
         │   ├── pages/IndexHealth.tsx    the API status page, at /status
         │   └── api/getHealth.ts, hooks/useHealth.ts, components/ApiStatus.tsx
         └── park/

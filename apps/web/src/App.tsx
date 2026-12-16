@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { IndexHealth } from "./features/health/pages/IndexHealth";
+import { IndexHealth } from "./features/api-status/pages/IndexHealth";
 import { ParkPage } from "./features/park/pages/ParkPage";
 
 // Page paths never start with /api: that prefix belongs to the API.
