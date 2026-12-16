@@ -1,11 +1,10 @@
-import { getJson } from "../../../core/client";
+import { client, HttpError } from "../../../core/client";
 
-export type Status = {
-  status: "ok";
-  database: "ok";
-  pgvector: string;
-};
-
-export function getStatus(): Promise<Status> {
-  return getJson<Status>("/api/status");
+export async function getStatus() {
+  const { data, response } = await client.GET("/api/status");
+  // The schema allows the error body in a 200 too: only "ok" counts as ok.
+  if (!response.ok || data?.status !== "ok") {
+    throw new HttpError(response.status);
+  }
+  return data;
 }
