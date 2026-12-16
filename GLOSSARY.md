@@ -7,8 +7,8 @@ A 2D web world where one person cares for a group of virtual creatures that talk
 ### People
 
 **User**:
-The person who logs in and owns their Gummies. A Gummy belongs to exactly one User, and Users never meet each other.
-_Avoid_: Owner, player, keeper
+The person who logs in and owns their Gummies. A Gummy belongs to exactly one User, and Users never meet each other. A User has a name, the one their Gummies call them by.
+_Avoid_: Owner, player, keeper; username, nickname or display name for the User's name
 
 ### Gummies
 
