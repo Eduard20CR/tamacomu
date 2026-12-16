@@ -7,7 +7,8 @@ infra/
 ├── bootstrap/           the S3 bucket that holds the Terraform state of every environment
 ├── environments/
 │   └── prod/            the only environment; local development also uses it
-└── modules/             pieces the environments share
+└── modules/
+    └── cognito/         the User Pool, its web app client and its Managed Login domain
 ```
 
 Every configuration works in `us-east-1` and tags each resource with `Project = tamagumi` through the AWS provider's `default_tags`. The Terraform version and the AWS provider version are pinned in each configuration, and its `.terraform.lock.hcl` is committed.
@@ -54,7 +55,6 @@ Each environment keeps its state in the bucket, under its own `key`, and locks i
 ```hcl
 terraform {
   backend "s3" {
-    bucket       = "<state_bucket_name>"
     key          = "prod/terraform.tfstate"
     region       = "us-east-1"
     encrypt      = true
@@ -63,10 +63,42 @@ terraform {
 }
 ```
 
-While a `plan` or `apply` runs, Terraform writes `prod/terraform.tfstate.tflock` next to the state, and a second run waits or fails instead of writing over it. Then, from the environment's folder:
+The bucket's name holds the account id, so it is not in the code: it is given at `terraform init`, from the bootstrap's `state_bucket_name` output. While a `plan` or `apply` runs, Terraform writes `prod/terraform.tfstate.tflock` next to the state, and a second run waits or fails instead of writing over it.
+
+## The prod environment
+
+`infra/environments/prod/` uses the `cognito` module to create:
+
+| Resource | Settings |
+|---|---|
+| User Pool `tamagumi` | Sign up with email and password; the email is the username, is not case-sensitive and is verified with a code sent by Cognito's default email. Default password policy. `deletion_protection = "ACTIVE"`: AWS refuses to delete it |
+| App client `tamagumi-web` | Public (no secret): authorization code flow with PKCE, scopes `openid email profile`. Default token lifetimes: access and ID 1 h, refresh 30 days |
+| Managed Login domain | `https://tamagumi.auth.us-east-1.amazoncognito.com`, Managed Login version 2 with Cognito's default branding |
+
+The callback and logout URLs are the `callback_urls` and `logout_urls` variables. Their defaults are the local web's, `http://localhost:5173/auth/callback` and `http://localhost:5173/`. To add production URLs later, set both lists in a `terraform.tfvars` in `infra/environments/prod/`, keeping the local ones.
+
+### Apply it by hand
+
+Apply the bootstrap first. Then, from the repo root:
 
 ```sh
-terraform init
+cd infra/environments/prod
+terraform init -backend-config="bucket=<state_bucket_name>"
 terraform plan
 terraform apply
+terraform output
 ```
+
+Check that the Managed Login page opens: `<managed_login_domain_url>/login?client_id=<client_id>&response_type=code&scope=openid+email+profile&redirect_uri=http%3A%2F%2Flocalhost%3A5173%2Fauth%2Fcallback`.
+
+### Where each output goes
+
+| Output | Variable | File |
+|---|---|---|
+| `user_pool_id` | `COGNITO_USER_POOL_ID` | `apps/api/.env` |
+| `client_id` | `COGNITO_CLIENT_ID` | `apps/api/.env` |
+| `client_id` | `VITE_COGNITO_CLIENT_ID` | `apps/web/.env` |
+| `issuer` | `VITE_COGNITO_AUTHORITY` | `apps/web/.env` |
+| `managed_login_domain_url` | `VITE_COGNITO_DOMAIN` | `apps/web/.env` |
+
+`COGNITO_REGION` in `apps/api/.env` is `us-east-1`. None of these values is a secret: the client is public.
