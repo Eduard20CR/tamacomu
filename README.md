@@ -110,7 +110,28 @@ On Neon, paste the pooled URL as Neon gives it, with `?sslmode=require&channel_b
 
    It answers `{"status":"ok","database":"ok","pgvector":"<version>"}`, or 503 with `{"status":"error","database":"unreachable"}` if the database does not answer. The interactive API docs are at http://127.0.0.1:8000/docs.
 
+### The web
+
+You need Node 24 LTS (the version in `apps/web/.nvmrc`; with nvm, run `nvm use` in `apps/web`) and npm. The web has no settings of its own yet: in development, Vite's dev server sends `/health` to the API at `http://127.0.0.1:8000`, so the browser calls its own origin and there is no CORS.
+
+1. Install the dependencies:
+
+   ```sh
+   cd apps/web
+   npm install
+   ```
+
+2. With the API running, start the web:
+
+   ```sh
+   npm run dev
+   ```
+
+3. Open http://localhost:5173. The Park page shows the empty Park and "API ok · pgvector <version>", or "API error" with the reason when the API or its database does not answer.
+
 ## How to test it
+
+### The API
 
 From `apps/api`, one command each:
 
@@ -124,6 +145,20 @@ uv run mypy                   # type check, strict
 The tests do not need the database: they swap each repository for a fake.
 
 In VS Code, open the repo root and run `uv sync` once: the root `pyrightconfig.json` points Pylance at `apps/api/.venv`, so imports resolve with no interpreter to select. Its type checking is off on purpose, because mypy strict is the type checker; Pylance only needs to find the packages.
+
+### The web
+
+From `apps/web`, one command each:
+
+```sh
+npm test                # tests, with Vitest
+npm run lint            # lint, with ESLint
+npm run format          # format, with Prettier (run `npx prettier . --write` to fix)
+npm run typecheck       # type check, with tsc --noEmit
+npm run build           # production build in dist/
+```
+
+The tests do not need the API: MSW answers `/health`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
 
 ## How it is deployed
 
