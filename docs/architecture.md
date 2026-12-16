@@ -90,7 +90,7 @@ apps/web/
 
 Rules:
 
-- `core/` and `shared/` import nothing from the features. A feature uses another only through its components or hooks.
+- `shared/` imports nothing from the features; `core/` imports only the features' pages, for the router. A feature uses another only through its components or hooks.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
 - The web calls the API with relative paths. In development Vite's dev proxy sends `/health` to `http://127.0.0.1:8000`, so there is no CORS.
 - Tests are next to the code they test, render the app with React Testing Library, answer the API with MSW and replace Phaser with a fake through `vi.mock`, because Phaser cannot draw in jsdom.
