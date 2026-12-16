@@ -7,7 +7,9 @@ import { server } from "./server";
 // Every page renders through App, which imports the Park's Phaser game.
 vi.mock("phaser", () => import("./fakePhaser"));
 
-beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+});
 beforeEach(() => {
   games.length = 0;
 });
@@ -15,4 +17,6 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
 });
-afterAll(() => server.close());
+afterAll(() => {
+  server.close();
+});
