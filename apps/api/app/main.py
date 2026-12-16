@@ -15,4 +15,5 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 
 
 app = FastAPI(title="Tamagumi API", lifespan=lifespan)
-app.include_router(health_router)
+# Every API path starts with /api, so it never shares a URL with a web page.
+app.include_router(health_router, prefix="/api")
