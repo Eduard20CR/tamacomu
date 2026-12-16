@@ -76,10 +76,10 @@ db/
 ├── changelog-root.yaml       master changelog, includes the changesets in order
 └── changelogs/
     └── v1.0.0/
-        └── 001-enable-pgvector.sql
+        └── 001-enable-pgvector.yaml
 ```
 
-Every schema change is a new changeset in `db/changelogs/<version>/NNN-<name>.sql`, added at the end of `db/changelog-root.yaml` with its own `include` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
+Every schema change is a new changeset in `db/changelogs/<version>/NNN-<name>.yaml`, added at the end of `db/changelog-root.yaml` with its own `include` ([ADR-0005](docs/adr/0005-liquibase-owns-the-database-schema.md)).
 
 To stop the database, run `docker compose down`. Add `-v` to also delete its data.
 

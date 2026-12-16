@@ -2,5 +2,5 @@
 # Add each new changeset at the end with its own `include`.
 databaseChangeLog:
   - include:
-      file: changelogs/v1.0.0/001-enable-pgvector.sql
+      file: changelogs/v1.0.0/001-enable-pgvector.yaml
       relativeToChangelogFile: true
