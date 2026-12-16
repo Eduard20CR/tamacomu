@@ -1,3 +1,4 @@
+import logging
 from functools import lru_cache
 from typing import Annotated
 
@@ -7,14 +8,18 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import Settings, get_settings
 
+logger = logging.getLogger(__name__)
+
 bearer = HTTPBearer(auto_error=False)
 
 
 @lru_cache
 def get_jwks_client() -> jwt.PyJWKClient:
     # One client per process. PyJWT keeps the JWK set in memory, fetches it again
-    # after 5 minutes, and again when a token has an unknown kid.
-    return jwt.PyJWKClient(get_settings().cognito_jwks_url)
+    # after 5 minutes, and again when a token has an unknown kid. The fetch gives up
+    # after 5 s, not PyJWT's 30 s, so a hung Cognito does not hold a Lambda request
+    # until the gateway gives up.
+    return jwt.PyJWKClient(get_settings().cognito_jwks_url, timeout=5)
 
 
 def get_cognito_sub(
@@ -36,9 +41,10 @@ def get_cognito_sub(
             issuer=settings.cognito_issuer,
             options={"require": ["exp", "iss", "sub", "token_use", "client_id"]},
         )
-    except jwt.PyJWKClientConnectionError:
+    except jwt.PyJWKClientConnectionError as error:
         # Cognito did not answer: that is the API's problem, not the token's.
-        raise
+        logger.warning("Could not fetch the Cognito JWKS: %s", error)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE) from error
     except jwt.PyJWTError as error:
         raise _unauthorized() from error
     # Cognito access tokens have no aud; client_id names the app client instead.

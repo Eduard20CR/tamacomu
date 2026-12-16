@@ -155,7 +155,7 @@ The web sends the Cognito access token, not the ID token, as `Authorization: Bea
 - The settings `COGNITO_REGION`, `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are required, so the API does not start without them. The issuer, `https://cognito-idp.<region>.amazonaws.com/<user pool id>`, and the JWKS, `<issuer>/.well-known/jwks.json`, come from them.
 - Checks: an RS256 signature by a key in the User Pool's JWKS (no other algorithm is accepted), the issuer, `exp` with no leeway, the claims `exp`, `iss`, `sub`, `token_use` and `client_id` present, `token_use = access` (an ID token is rejected) and `client_id = COGNITO_CLIENT_ID`, because Cognito access tokens have no `aud`.
 - One `PyJWKClient` per process (`get_jwks_client`) keeps the JWK set in memory. It fetches it again after 5 minutes, and again when a token has an unknown `kid`, so a Cognito key rotation needs no restart.
-- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then refreshes it. If the JWKS cannot be fetched, the request fails as a server error, not as a 401.
+- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then refreshes it. If the JWKS cannot be fetched within 5 seconds, the API logs a warning and answers 503 with FastAPI's default body, not a 401.
 
 ### Infrastructure
 
