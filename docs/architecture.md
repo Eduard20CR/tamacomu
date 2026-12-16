@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check, the web skeleton with an empty Park and a page with the API status, and the Terraform bootstrap of the state bucket exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, the web skeleton with an empty Park and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -153,15 +153,17 @@ The AWS infrastructure is Terraform code in `infra/` ([ADR-0010](adr/0010-terraf
 
 ```
 infra/
-├── README.md         how to apply the bootstrap and how an environment uses the state bucket
+├── README.md         how to apply the bootstrap and prod, and where prod's outputs go
 ├── bootstrap/        the S3 bucket for the Terraform state: versioned, encrypted, private, prevent_destroy
 ├── environments/
-│   └── prod/         the only environment; local development also uses it (empty for now)
-└── modules/          pieces the environments share (empty for now)
+│   └── prod/         the only environment; local development also uses it. Creates the Cognito User Pool
+└── modules/
+    └── cognito/      the User Pool, its public web app client and its Managed Login domain
 ```
 
 - The User applies the bootstrap by hand. Its state is a local file the User keeps outside the repo; its path is given at `terraform init`.
 - Each environment keeps its state in the bucket under its own key, locked with `use_lockfile = true`, with no DynamoDB table.
+- Prod creates, through the `cognito` module, a User Pool where a person signs up with email and password (the email is the username, verified with a code), with `deletion_protection` on; a public app client (no secret) for the web, with the authorization code flow, PKCE and the scopes `openid email profile`; and the Managed Login domain `tamagumi` (version 2, default branding). Default password policy and token lifetimes. Its callback and logout URLs are variables, for now only the local web's. Its outputs (User Pool id, client id, issuer, Managed Login domain URL) go into the `COGNITO_*` and `VITE_COGNITO_*` variables, as `infra/README.md` says.
 - Each configuration pins the Terraform and AWS provider versions and commits its `.terraform.lock.hcl`. `.gitignore` keeps every `*.tfstate`, `*.tfstate.*` and `.terraform/` out of git.
 
 ## Main flows
