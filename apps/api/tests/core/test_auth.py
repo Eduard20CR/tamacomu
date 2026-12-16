@@ -3,6 +3,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 from typing import Annotated, Any
 
+import httpx2
 import jwt
 import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -77,3 +78,19 @@ def test_a_valid_access_token_gives_its_sub(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json() == {"sub": SUB}
+
+
+def assert_unauthorized(response: httpx2.Response) -> None:
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert response.json() == {"detail": "Not authenticated"}
+
+
+def test_no_authorization_header_is_unauthorized(client: TestClient) -> None:
+    assert_unauthorized(client.get("/whoami"))
+
+
+def test_an_authorization_header_that_is_not_bearer_is_unauthorized(client: TestClient) -> None:
+    response = client.get("/whoami", headers={"Authorization": f"Basic {access_token()}"})
+
+    assert_unauthorized(response)
