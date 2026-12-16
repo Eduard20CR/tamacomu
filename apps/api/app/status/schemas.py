@@ -3,12 +3,12 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class HealthOk(BaseModel):
+class StatusOk(BaseModel):
     status: Literal["ok"] = "ok"
     database: Literal["ok"] = "ok"
     pgvector: str | None
 
 
-class HealthError(BaseModel):
+class StatusError(BaseModel):
     status: Literal["error"] = "error"
     database: Literal["unreachable"] = "unreachable"

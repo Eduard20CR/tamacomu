@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its health check, and the web skeleton with an empty Park and a page with the API status exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, and the web skeleton with an empty Park and a page with the API status exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -83,7 +83,7 @@ apps/web/
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
         ├── api-status/
         │   ├── pages/IndexApiStatus.tsx the API status page, at /status
-        │   └── api/getStatus.ts, hooks/useHealth.ts, components/ApiStatus.tsx
+        │   └── api/getStatus.ts, hooks/useStatus.ts, components/ApiStatus.tsx
         └── park/
             ├── pages/ParkPage.tsx       the page at /
             ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
@@ -110,14 +110,14 @@ apps/api/
 │   ├── core/             only what every feature shares
 │   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
 │   │   └── database.py   the SQLAlchemy engine and session
-│   └── health/           one folder per feature
+│   └── status/           one folder per feature
 │       ├── router.py     HTTP: paths, status codes, dependencies
 │       ├── service.py    the feature's rules
 │       ├── repository.py the feature's queries
 │       └── schemas.py    Pydantic request and response models
 └── tests/                tests mirror the app
     ├── core/
-    └── health/
+    └── status/
 ```
 
 Rules:

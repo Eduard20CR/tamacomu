@@ -1,19 +1,19 @@
 import { HttpError } from "../../../core/client";
-import { useHealth } from "../hooks/useHealth";
+import { useStatus } from "../hooks/useStatus";
 
 export function ApiStatus() {
-  const health = useHealth();
+  const status = useStatus();
 
-  if (health.isPending) {
+  if (status.isPending) {
     return <p>Checking the API…</p>;
   }
-  if (health.isError) {
+  if (status.isError) {
     // The API answers 503 when its database does not answer.
     const reason =
-      health.error instanceof HttpError && health.error.status === 503
+      status.error instanceof HttpError && status.error.status === 503
         ? "the database does not answer"
         : "the API does not answer";
     return <p role="alert">API error: {reason}</p>;
   }
-  return <p>API ok · pgvector {health.data.pgvector}</p>;
+  return <p>API ok · pgvector {status.data.pgvector}</p>;
 }

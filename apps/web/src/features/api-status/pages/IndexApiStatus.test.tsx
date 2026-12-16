@@ -20,7 +20,7 @@ describe("the API status page", () => {
     await screen.findByRole("alert");
   });
 
-  it('shows "API ok" and the pgvector version when the API is healthy', async () => {
+  it('shows "API ok" and the pgvector version when the API is ok', async () => {
     server.use(
       http.get("/api/status", () =>
         HttpResponse.json({ status: "ok", database: "ok", pgvector: "0.8.1" }),
