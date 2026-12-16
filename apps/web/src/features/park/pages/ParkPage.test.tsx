@@ -1,8 +1,6 @@
 import { render, screen } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { server } from "../../../../test/server";
-import { App } from "../../../core/App";
+import { App } from "../../../App";
 
 type FakeGame = {
   config: { parent?: HTMLElement; scene?: unknown };
@@ -37,59 +35,13 @@ vi.mock("phaser", () => {
 
 beforeEach(() => {
   games.length = 0;
+  window.history.pushState({}, "", "/");
 });
 
-function answerHealthy() {
-  server.use(
-    http.get("/health", () =>
-      HttpResponse.json({ status: "ok", database: "ok", pgvector: "0.8.1" }),
-    ),
-  );
-}
-
 describe("the Park page", () => {
-  it('shows "API ok" and the pgvector version when the API is healthy', async () => {
-    answerHealthy();
-
-    render(<App />);
-
-    expect(await screen.findByText(/API ok/)).toBeInTheDocument();
-    expect(screen.getByText(/pgvector 0\.8\.1/)).toBeInTheDocument();
-  });
-  it("shows an error when the API answers that it has no database", async () => {
-    server.use(
-      http.get("/health", () =>
-        HttpResponse.json(
-          { status: "error", database: "unreachable" },
-          { status: 503 },
-        ),
-      ),
-    );
-
-    render(<App />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "API error: the database does not answer",
-    );
-    expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
-  });
-
-  it("shows an error when the API cannot be reached", async () => {
-    server.use(http.get("/health", () => HttpResponse.error()));
-
-    render(<App />);
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "API error: the API does not answer",
-    );
-    expect(screen.queryByText(/API ok/)).not.toBeInTheDocument();
-  });
-  it("mounts the Park game in the page and stops it when the page goes away", async () => {
-    answerHealthy();
-
+  it("mounts the Park game in the page and stops it when the page goes away", () => {
     const { unmount } = render(<App />);
 
-    await screen.findByText(/API ok/);
     const game = games.at(-1);
     expect(game).toBeDefined();
     expect(game?.config.parent).toBeInstanceOf(HTMLElement);
@@ -99,5 +51,14 @@ describe("the Park page", () => {
     unmount();
 
     expect(game?.destroyed).toBe(true);
+  });
+
+  it("does not show the API status", () => {
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: "Tamagumi" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/API/)).not.toBeInTheDocument();
   });
 });
