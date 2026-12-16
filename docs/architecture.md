@@ -30,7 +30,7 @@ C4Context
   Person(user, "User", "Cares for and talks with their Gummies")
   System(app, "Tamagumi", "2D world where Gummies live, talk, remember and act")
   System_Ext(cognito, "AWS Cognito", "Logs the User in")
-  System_Ext(llm, "LLM gateway", "Cloud LLMs behind one API (provider to be chosen)")
+  System_Ext(llm, "OpenAI API", "A cheap cloud LLM (gpt-6-luna)")
   System_Ext(neon, "Neon", "Hosted Postgres with pgvector")
   Rel(user, app, "Plays")
   Rel(app, cognito, "Checks who the User is")
@@ -44,7 +44,7 @@ C4Context
 C4Container
   Person(user, "User")
   System_Ext(cognito, "AWS Cognito")
-  System_Ext(llm, "LLM gateway")
+  System_Ext(llm, "OpenAI API")
   System_Boundary(app, "Tamagumi") {
     Container(web, "Web", "React + Phaser", "Draws the Park, runs the Turn timer, sends chats and care")
     Container(api, "API", "Python + FastAPI", "Applies the rules, runs each Turn, calls the LLM")
@@ -57,7 +57,7 @@ C4Container
   Rel(api, db, "Reads and writes")
 ```
 
-The LLM API key lives only in the API. The browser never talks to the LLM.
+The LLM API key lives only in the API. The browser never talks to the LLM. The API calls OpenAI directly, with no gateway, through the official `openai` SDK and the Responses API; the key and the model come from `LLM_API_KEY` and `LLM_MODEL` ([ADR-0009](adr/0009-call-openai-directly-without-a-gateway.md)).
 
 ### Local database
 
@@ -197,5 +197,5 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Database | Postgres + pgvector on Neon | Free, and one database holds both the game and the Memory embeddings | [0004](adr/0004-database-on-neon.md) |
 | Migrations | Liquibase | Known and reliable; the only tool that changes the schema | [0005](adr/0005-liquibase-owns-the-database-schema.md), [0006](adr/0006-liquibase-project-layout.md) |
 | Login | AWS Cognito | Ready-made login on AWS | |
-| LLM | A cheap cloud model through a gateway | Swap models without changing code; provider still to be chosen | |
+| LLM | OpenAI `gpt-6-luna`, called directly with the `openai` SDK and the Responses API | Cheap, Structured Outputs force the answer's format, and the model is a setting | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
 | Hosting | AWS | The API runs on AWS Lambda through AWS Lambda Web Adapter, with uvicorn unchanged; the rest of the hosting is still to be chosen | |
