@@ -116,3 +116,19 @@ def test_a_token_that_does_not_pass_the_checks_is_unauthorized(
     response = client.get("/whoami", headers={"Authorization": f"Bearer {token}"})
 
     assert_unauthorized(response)
+
+
+class UnreachableJwks:
+    """Stands in for a User Pool JWKS that cannot be fetched."""
+
+    def get_signing_key_from_jwt(self, _token: str) -> SigningKey:
+        raise jwt.PyJWKClientConnectionError("Fail to fetch data from the url, err: timed out")
+
+
+def test_a_jwks_that_cannot_be_fetched_is_service_unavailable(client: TestClient) -> None:
+    whoami_app.dependency_overrides[get_jwks_client] = UnreachableJwks
+
+    response = client.get("/whoami", headers={"Authorization": f"Bearer {access_token()}"})
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Service Unavailable"}
