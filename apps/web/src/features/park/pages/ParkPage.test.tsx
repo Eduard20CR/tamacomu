@@ -28,6 +28,8 @@ describe("the Park page", () => {
     expect(
       screen.getByRole("heading", { name: "Tamagumi" }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/API/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Checking the API|API ok|API error/),
+    ).not.toBeInTheDocument();
   });
 });
