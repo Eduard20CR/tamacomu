@@ -94,3 +94,25 @@ def test_an_authorization_header_that_is_not_bearer_is_unauthorized(client: Test
     response = client.get("/whoami", headers={"Authorization": f"Basic {access_token()}"})
 
     assert_unauthorized(response)
+
+
+@pytest.mark.parametrize(
+    "token",
+    [
+        pytest.param(access_token(exp=int(time.time()) - 1), id="expired"),
+        pytest.param(access_token(key=OTHER_KEY), id="wrong signature"),
+        pytest.param(
+            access_token(iss="https://cognito-idp.us-east-1.amazonaws.com/us-east-1_Other"),
+            id="wrong issuer",
+        ),
+        pytest.param(access_token(client_id="another-client-id"), id="wrong client"),
+        pytest.param(access_token(token_use="id"), id="ID token"),
+        pytest.param("not-a-jwt", id="malformed"),
+    ],
+)
+def test_a_token_that_does_not_pass_the_checks_is_unauthorized(
+    client: TestClient, token: str
+) -> None:
+    response = client.get("/whoami", headers={"Authorization": f"Bearer {token}"})
+
+    assert_unauthorized(response)
