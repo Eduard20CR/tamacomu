@@ -5,10 +5,21 @@ import { server } from "../../../../test/server";
 import { App } from "../../../App";
 
 beforeEach(() => {
-  window.history.pushState({}, "", "/health");
+  window.history.pushState({}, "", "/status");
 });
 
-describe("the health page", () => {
+describe("the API status page", () => {
+  it('is titled "API status"', async () => {
+    server.use(http.get("/api/health", () => HttpResponse.error()));
+
+    render(<App />);
+
+    expect(
+      screen.getByRole("heading", { name: "API status" }),
+    ).toBeInTheDocument();
+    await screen.findByRole("alert");
+  });
+
   it('shows "API ok" and the pgvector version when the API is healthy', async () => {
     server.use(
       http.get("/api/health", () =>
