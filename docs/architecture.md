@@ -15,7 +15,7 @@ apps/
   web/              React + Phaser: the Park, the chats and the care buttons
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
-infra/              AWS infrastructure as code (Cognito, hosting)
+infra/              AWS infrastructure as code (Cognito, hosting); not created yet
 docs/               Architecture, data model and ADRs
 docker-compose.yml  Local Postgres with pgvector
 ```
