@@ -172,7 +172,7 @@ The **Check OpenAPI contract** workflow (`.github/workflows/openapi-contract.yml
 
 ## How it is deployed
 
-Not set up yet. The app will run on AWS, with its database on Neon.
+Not set up yet. The app will run on AWS, with its database on Neon. Its AWS infrastructure is Terraform code in `infra/`; [infra/README.md](infra/README.md) explains how to apply the bootstrap that creates the bucket for the Terraform state.
 
 ## Documentation
 

@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check, and the web skeleton with an empty Park and a page with the API status exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, the web skeleton with an empty Park and a page with the API status, and the Terraform bootstrap of the state bucket exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -16,7 +16,7 @@ apps/
   api/              Python + FastAPI: game rules, Turns and every LLM call
 db/                 Liquibase project: the only place the schema changes
 scripts/            Utility commands for the whole repo, run from the root
-infra/              AWS infrastructure as code (Cognito, hosting); not created yet
+infra/              AWS infrastructure as Terraform code: the state bucket's bootstrap, environments/prod/ and modules/
 docs/               Architecture, data model and ADRs
 docker-compose.yml  Local Postgres with pgvector
 ```
@@ -147,6 +147,23 @@ Rules:
 
 `GET /api/status` reads the pgvector version from `pg_extension`. It answers 200 with `{"status": "ok", "database": "ok", "pgvector": "<version>"}`, or 503 with `{"status": "error", "database": "unreachable"}` when the database does not answer.
 
+### Infrastructure
+
+The AWS infrastructure is Terraform code in `infra/` ([ADR-0010](adr/0010-terraform-in-infra-with-state-in-s3.md)), in `us-east-1`, with every resource tagged `Project = tamagumi` through the AWS provider's `default_tags`:
+
+```
+infra/
+├── README.md         how to apply the bootstrap and how an environment uses the state bucket
+├── bootstrap/        the S3 bucket for the Terraform state: versioned, encrypted, private, prevent_destroy
+├── environments/
+│   └── prod/         the only environment; local development also uses it (empty for now)
+└── modules/          pieces the environments share (empty for now)
+```
+
+- The User applies the bootstrap by hand. Its state is a local file the User keeps outside the repo; its path is given at `terraform init`.
+- Each environment keeps its state in the bucket under its own key, locked with `use_lockfile = true`, with no DynamoDB table.
+- Each configuration pins the Terraform and AWS provider versions and commits its `.terraform.lock.hcl`. `.gitignore` keeps every `*.tfstate`, `*.tfstate.*` and `.terraform/` out of git.
+
 ## Main flows
 
 ### A Gummy is born
@@ -199,3 +216,4 @@ Later, in each Turn each Gummy will also choose an Action through the LLM.
 | Login | AWS Cognito | Ready-made login on AWS | |
 | LLM | OpenAI `gpt-6-luna`, called directly with the `openai` SDK and the Responses API | Cheap, Structured Outputs force the answer's format, and the model is a setting | [0009](adr/0009-call-openai-directly-without-a-gateway.md) |
 | Hosting | AWS | The API runs on AWS Lambda through AWS Lambda Web Adapter, with uvicorn unchanged; the rest of the hosting is still to be chosen | |
+| Infrastructure | Terraform, with its state in S3 | Infrastructure as code; one bootstrap creates the state bucket, locked with `use_lockfile` | [0010](adr/0010-terraform-in-infra-with-state-in-s3.md) |
