@@ -51,11 +51,11 @@ def database_env(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch
     _clear_caches()
 
 
-def test_health_is_an_error_when_neon_does_not_answer(database_env: pytest.MonkeyPatch) -> None:
+def test_status_is_an_error_when_neon_does_not_answer(database_env: pytest.MonkeyPatch) -> None:
     database_env.setenv("DATABASE_URL", NEON_URL)
 
     with TestClient(app) as client:
-        response = client.get("/health")
+        response = client.get("/api/status")
 
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unreachable"}

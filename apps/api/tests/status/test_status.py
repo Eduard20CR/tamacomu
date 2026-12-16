@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings, get_settings
-from app.health.repository import DatabaseUnreachableError
-from app.health.router import get_health_repository
 from app.main import app
+from app.status.repository import DatabaseUnreachableError
+from app.status.router import get_status_repository
 
 
 class AnsweringRepository:
@@ -26,10 +26,10 @@ def client(monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClient]:
     get_settings.cache_clear()
 
 
-def test_health_is_ok_when_the_database_answers(client: TestClient) -> None:
-    app.dependency_overrides[get_health_repository] = AnsweringRepository
+def test_status_is_ok_when_the_database_answers(client: TestClient) -> None:
+    app.dependency_overrides[get_status_repository] = AnsweringRepository
 
-    response = client.get("/health")
+    response = client.get("/api/status")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok", "database": "ok", "pgvector": "0.8.0"}
@@ -40,10 +40,19 @@ class FailingRepository:
         raise DatabaseUnreachableError
 
 
-def test_health_is_an_error_when_the_database_does_not_answer(client: TestClient) -> None:
-    app.dependency_overrides[get_health_repository] = FailingRepository
+def test_status_is_an_error_when_the_database_does_not_answer(client: TestClient) -> None:
+    app.dependency_overrides[get_status_repository] = FailingRepository
 
-    response = client.get("/health")
+    response = client.get("/api/status")
 
     assert response.status_code == 503
     assert response.json() == {"status": "error", "database": "unreachable"}
+
+
+def test_status_is_only_under_the_api_prefix(client: TestClient) -> None:
+    # Paths without /api belong to the web's pages.
+    app.dependency_overrides[get_status_repository] = AnsweringRepository
+
+    response = client.get("/status")
+
+    assert response.status_code == 404

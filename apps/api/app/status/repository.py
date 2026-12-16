@@ -7,7 +7,7 @@ class DatabaseUnreachableError(Exception):
     """The database did not answer."""
 
 
-class HealthRepository:
+class StatusRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
