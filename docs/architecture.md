@@ -100,7 +100,7 @@ Rules (ESLint checks the import rules of the first two, and `eslint.config.test.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
 - The web calls the API only through `client` in `core/client.ts`, and writes no API type by hand: they come from the API's OpenAPI schema ([ADR-0008](adr/0008-openapi-schema-is-the-api-web-contract.md)). After changing the API's models or routes, run `scripts/generate-api-types.sh` from the repo root and commit the new `src/api/schema.d.ts`. It needs no server and no database: `apps/api/scripts/export_openapi.py` prints `app.openapi()`, and `openapi-typescript` turns it into types.
 - The web calls the API with paths under `/api` on the page's own origin, and no page path starts with `/api`, so a page and an API path never share a URL. In development Vite's dev proxy sends everything under `/api` to `http://127.0.0.1:8000`, so there is no CORS.
-- Tests are next to the code they test, render the app through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom.
+- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
 
 ### API structure
 
