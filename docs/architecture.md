@@ -73,7 +73,8 @@ The web in `apps/web` was created with `npm create vite@latest` (the `react-ts` 
 apps/web/
 ├── package.json          dependencies and the scripts: dev, build, test, lint, format, typecheck
 ├── vite.config.ts        the dev proxy to the API and the Vitest settings
-├── eslint.config.js      made by `npm init @eslint/config`
+├── eslint.config.js      typescript-eslint's type-aware strict rules and the import rules below
+├── eslint.config.test.ts proves that lint fails on each import rule
 ├── test/                 test setup: jest-dom matchers, the MSW server and the fake Phaser
 └── src/
     ├── main.tsx          the Vite entry: renders App
@@ -93,7 +94,7 @@ apps/web/
             └── game/                    the Phaser code: the Park scene, with only a background
 ```
 
-Rules:
+Rules (ESLint checks the import rules of the first two, and `eslint.config.test.ts` proves it):
 
 - `shared/` and `core/` import nothing from the features; only `App.tsx` imports the features' pages, for the router. A feature uses another only through its components or hooks.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.

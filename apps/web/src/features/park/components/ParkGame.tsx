@@ -9,7 +9,9 @@ export function ParkGame() {
       return;
     }
     const game = createParkGame(containerRef.current);
-    return () => game.destroy(true);
+    return () => {
+      game.destroy(true);
+    };
   }, []);
 
   return <div ref={containerRef} />;

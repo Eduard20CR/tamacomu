@@ -5,7 +5,7 @@ export class HttpError extends Error {
   readonly status: number;
 
   constructor(status: number) {
-    super(`HTTP ${status}`);
+    super(`HTTP ${String(status)}`);
     this.status = status;
   }
 }
