@@ -3,10 +3,14 @@ from functools import lru_cache
 from typing import Any
 
 from sqlalchemy import Engine, create_engine
-from sqlalchemy.orm import Session, sessionmaker
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 from sqlalchemy.pool import NullPool
 
 from app.core.config import get_settings
+
+
+class Base(DeclarativeBase):
+    """The declarative base of every model. Models only map tables that Liquibase created."""
 
 
 @lru_cache
