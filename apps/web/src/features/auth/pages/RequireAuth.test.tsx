@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { auth, logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
 import { me, server } from "../../../../test/server";
@@ -8,6 +8,9 @@ import { App } from "../../../App";
 
 beforeEach(() => {
   window.history.pushState({}, "", "/app?tab=1#top");
+});
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe("the pages under /app", () => {
@@ -42,6 +45,27 @@ describe("the pages under /app", () => {
     expect(authorizations).toEqual(["Bearer the-access-token"]);
   });
 
+  it("do not ask for the User again when the User returns to the tab", async () => {
+    logIn();
+    let calls = 0;
+    server.use(
+      http.get("/api/me", () => {
+        calls += 1;
+        return HttpResponse.json(me);
+      }),
+    );
+
+    render(<App />);
+    await waitFor(() => {
+      expect(games).toHaveLength(1);
+    });
+    window.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(calls).toBe(1);
+  });
+
   it("start the login straight away when the API refuses the access token", async () => {
     logIn();
     server.use(
@@ -61,6 +85,28 @@ describe("the pages under /app", () => {
     expect(auth.signinSilent).not.toHaveBeenCalled();
     expect(games).toHaveLength(0);
     expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
+  it("show a message when /me keeps failing, after retrying it", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    logIn();
+    let calls = 0;
+    server.use(
+      http.get("/api/me", () => {
+        calls += 1;
+        return HttpResponse.json({ detail: "boom" }, { status: 500 });
+      }),
+    );
+
+    render(<App />);
+    await vi.advanceTimersByTimeAsync(60_000);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The game could not load your account.",
+    );
+    expect(calls).toBeGreaterThan(1);
+    expect(games).toHaveLength(0);
+    expect(auth.signinRedirect).not.toHaveBeenCalled();
   });
 
   it("without a session do not show the Park and start the login with the page asked for", async () => {
