@@ -187,6 +187,48 @@ describe("the pages under /app", () => {
     });
   });
 
+  it("show a message when the login cannot start without a session", async () => {
+    auth.signinRedirect.mockRejectedValue(new Error("network"));
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The game could not load your account.",
+    );
+    expect(games).toHaveLength(0);
+  });
+
+  it("show a message when neither the renewal nor the login works", async () => {
+    auth.user = { ...loggedInUser, access_token: "expired" };
+    auth.signinSilent.mockRejectedValue(new Error("invalid_grant"));
+    auth.signinRedirect.mockRejectedValue(new Error("network"));
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The game could not load your account.",
+    );
+    expect(auth.signinSilent).toHaveBeenCalled();
+    expect(games).toHaveLength(0);
+  });
+
+  it("show a message when the API refuses the access token and the login cannot start", async () => {
+    logIn();
+    auth.signinRedirect.mockRejectedValue(new Error("network"));
+    server.use(
+      http.get("/api/me", () =>
+        HttpResponse.json({ detail: "Not authenticated" }, { status: 401 }),
+      ),
+    );
+
+    render(<App />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "The game could not load your account.",
+    );
+    expect(games).toHaveLength(0);
+  });
+
   it("wait while the session is still loading", () => {
     auth.isLoading = true;
 
