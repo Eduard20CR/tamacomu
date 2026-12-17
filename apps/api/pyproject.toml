@@ -29,7 +29,9 @@ line-length = 100
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "N", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101"]
+# S311: tests seed random.Random on purpose, to get the same result each run; nothing
+# in a test is cryptographic.
+"tests/**" = ["S101", "S311"]
 
 [tool.mypy]
 strict = true

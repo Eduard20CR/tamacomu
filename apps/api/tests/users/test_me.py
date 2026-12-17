@@ -67,3 +67,55 @@ def test_the_first_call_creates_the_user_with_a_random_name(client: TestClient) 
     adjective, noun = body["name"].split(" ")
     assert adjective in ADJECTIVES
     assert noun in NOUNS
+
+
+def test_a_later_call_answers_the_same_user(client: TestClient) -> None:
+    logged_in_as(SUB)
+    first = client.get("/api/me").json()
+
+    response = client.get("/api/me")
+
+    assert response.status_code == 200
+    assert response.json() == first
+
+
+def test_an_existing_user_keeps_their_name(
+    client: TestClient, repository: InMemoryUserRepository
+) -> None:
+    user_id = uuid.uuid4()
+    repository.users[SUB] = User(id=user_id, cognito_sub=SUB, name="Sleepy Mango")
+    logged_in_as(SUB)
+
+    response = client.get("/api/me")
+
+    assert response.json() == {"id": str(user_id), "name": "Sleepy Mango"}
+
+
+class RaceLostUserRepository(InMemoryUserRepository):
+    """Another call inserts the User between this call's lookup and its insert."""
+
+    def __init__(self, winner: User) -> None:
+        super().__init__()
+        self._winner = winner
+
+    def insert_if_missing(self, cognito_sub: str, name: str) -> None:
+        self.users[cognito_sub] = self._winner
+        super().insert_if_missing(cognito_sub, name)
+
+
+def test_a_call_that_loses_the_race_answers_the_winners_user(client: TestClient) -> None:
+    winner = User(id=uuid.uuid4(), cognito_sub=SUB, name="Brave Otter")
+    app.dependency_overrides[get_user_repository] = lambda: RaceLostUserRepository(winner)
+    logged_in_as(SUB)
+
+    response = client.get("/api/me")
+
+    assert response.json() == {"id": str(winner.id), "name": "Brave Otter"}
+
+
+def test_without_a_token_it_is_unauthorized(client: TestClient) -> None:
+    response = client.get("/api/me")
+
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert response.json() == {"detail": "Not authenticated"}
