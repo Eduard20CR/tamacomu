@@ -1,44 +1,17 @@
-import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router";
-import { HttpError } from "../../../core/client";
-import { useEnsureSession } from "../hooks/useEnsureSession";
+import { Outlet } from "react-router";
 import { useMe } from "../hooks/useMe";
 
+// The layout route of /app: it draws the page once the API knows the User.
+// Without a session the API answers 401 and core/client.ts opens the login, so
+// this guard only waits for the User or shows that it could not load them.
 export function RequireAuth() {
-  const { pathname, search, hash } = useLocation();
-  const pageToReturnTo = `${pathname}${search}${hash}`;
+  const me = useMe();
 
-  const { hasSession, couldNotOpenLogin, goToLogin } =
-    useEnsureSession(pageToReturnTo);
-  const userRequest = useMe();
-
-  const apiRejectedAccessToken =
-    userRequest.error instanceof HttpError && userRequest.error.status === 401;
-  const apiFailedForAnotherReason =
-    userRequest.isError && !apiRejectedAccessToken;
-  const alreadySentToLoginAfterRejectionRef = useRef(false);
-
-  // Renewing the session would not help: the API rejected the token, so the
-  // User logs in again. Only once, because this effect runs again on every
-  // render and going to the login renders this page again.
-  useEffect(() => {
-    if (
-      apiRejectedAccessToken &&
-      !alreadySentToLoginAfterRejectionRef.current
-    ) {
-      alreadySentToLoginAfterRejectionRef.current = true;
-      void goToLogin();
-    }
-  }, [apiRejectedAccessToken, goToLogin]);
-
-  if (couldNotOpenLogin || apiFailedForAnotherReason) {
+  if (me.isError) {
     return <p role="alert">The game could not load your account.</p>;
   }
-
-  const isWaitingForSessionOrUser = !hasSession || !userRequest.isSuccess;
-  if (isWaitingForSessionOrUser) {
+  if (!me.isSuccess) {
     return <p role="status">Loading…</p>;
   }
-
   return <Outlet />;
 }
