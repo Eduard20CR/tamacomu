@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useAuth } from "react-oidc-context";
 
 // The library renews tokens only before they expire, so a session whose access
@@ -12,10 +12,7 @@ export function useEnsureSession(returnTo: string) {
   // silent renewal is not checked, because the login still follows it.
   const loginFailed = auth.error?.source === "signinRedirect";
 
-  const logIn = useCallback(
-    () => auth.signinRedirect({ state: returnTo }),
-    [auth, returnTo],
-  );
+  const logIn = () => auth.signinRedirect({ state: returnTo });
 
   useEffect(() => {
     if (auth.isAuthenticated) {
@@ -31,11 +28,11 @@ export function useEnsureSession(returnTo: string) {
     async function renewSessionOrLogIn() {
       const renewedUser = refreshToken ? await auth.signinSilent() : null;
       if (!renewedUser) {
-        await logIn();
+        await auth.signinRedirect({ state: returnTo });
       }
     }
     void renewSessionOrLogIn();
-  }, [auth, refreshToken, logIn]);
+  }, [auth, refreshToken, returnTo]);
 
   return { hasSession: auth.isAuthenticated, loginFailed, logIn };
 }

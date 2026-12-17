@@ -27,9 +27,28 @@ function freshCognito() {
 
 export const cognito = freshCognito();
 
-// Like the library, a sign-in or sign-out never rejects: each step changes the
-// state, which gives a new `auth` object, and a failure sets `auth.error` with
-// its `source` and resolves null.
+// useAuth reads authVersion through useSyncExternalStore, so changeAuth
+// re-renders every component that uses useAuth when the fake session changes.
+let authVersion = 0;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function changeAuth(changes: Partial<typeof auth>) {
+  Object.assign(auth, changes);
+  authVersion += 1;
+  listeners.forEach((listener) => {
+    listener();
+  });
+}
+
+// Like the library, a sign-in or sign-out never rejects: a failure sets
+// `auth.error` with its `source` and resolves null.
 function fakeNavigator(name: NavigatorName) {
   return vi.fn<(args?: unknown) => Promise<FakeUser | null>>(async () => {
     changeAuth({ isLoading: true, activeNavigator: name });
@@ -79,24 +98,6 @@ export const loggedInUser: FakeUser = {
 export function logIn(changes: Partial<FakeUser> = {}) {
   auth.isAuthenticated = true;
   auth.user = { ...loggedInUser, ...changes };
-}
-
-const listeners = new Set<() => void>();
-let authVersion = 0;
-
-function changeAuth(changes: Partial<typeof auth>) {
-  Object.assign(auth, changes);
-  authVersion += 1;
-  listeners.forEach((listener) => {
-    listener();
-  });
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
 }
 
 export function useAuth() {

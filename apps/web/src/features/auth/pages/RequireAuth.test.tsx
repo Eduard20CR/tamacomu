@@ -186,6 +186,7 @@ describe("the pages under /app", () => {
         state: "/app?tab=1#top",
       });
     });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("show a message when the login cannot start without a session", async () => {
