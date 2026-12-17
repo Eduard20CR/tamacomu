@@ -1,5 +1,4 @@
-import { WebStorageStateStore } from "oidc-client-ts";
-import type { AuthProviderProps } from "react-oidc-context";
+import { type UserManagerSettings, WebStorageStateStore } from "oidc-client-ts";
 
 // Fails at startup with a clear message, instead of a confusing login error
 // later.
@@ -27,7 +26,7 @@ export const cognitoDomain = requireSetting(
 
 // Cognito's Managed Login with the authorization code flow and PKCE
 // (oidc-client-ts always uses PKCE with the code flow).
-export const oidcConfig: AuthProviderProps = {
+export const oidcConfig = {
   authority,
   client_id: cognitoClientId,
   redirect_uri: `${window.location.origin}/auth/callback`,
@@ -38,4 +37,4 @@ export const oidcConfig: AuthProviderProps = {
   userStore: new WebStorageStateStore({ store: window.localStorage }),
   // Cognito does not publish its logout URL, so the library is told where it is.
   metadataSeed: { end_session_endpoint: `${cognitoDomain}/logout` },
-};
+} satisfies UserManagerSettings;
