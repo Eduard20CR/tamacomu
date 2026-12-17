@@ -42,6 +42,27 @@ describe("the pages under /app", () => {
     expect(authorizations).toEqual(["Bearer the-access-token"]);
   });
 
+  it("start the login straight away when the API refuses the access token", async () => {
+    logIn();
+    server.use(
+      http.get("/api/me", () =>
+        HttpResponse.json({ detail: "Not authenticated" }, { status: 401 }),
+      ),
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(auth.signinRedirect).toHaveBeenCalledWith({
+        state: "/app?tab=1#top",
+      });
+    });
+    expect(auth.signinRedirect).toHaveBeenCalledTimes(1);
+    expect(auth.signinSilent).not.toHaveBeenCalled();
+    expect(games).toHaveLength(0);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+  });
+
   it("without a session do not show the Park and start the login with the page asked for", async () => {
     render(<App />);
 
