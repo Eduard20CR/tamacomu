@@ -114,13 +114,15 @@ apps/api/
 │   ├── main.py           creates the FastAPI app and registers each feature's router under `/api`
 │   ├── core/             only what every feature shares
 │   │   ├── config.py     settings with pydantic-settings, from the environment or apps/api/.env
-│   │   ├── database.py   the SQLAlchemy engine and session
+│   │   ├── database.py   the SQLAlchemy engine, session and the declarative base of every model
 │   │   └── auth.py       checks the Cognito access token
-│   └── status/           one folder per feature
-│       ├── router.py     HTTP: paths, status codes, dependencies
-│       ├── service.py    the feature's rules
-│       ├── repository.py the feature's queries
-│       └── schemas.py    Pydantic request and response models
+│   ├── status/           one folder per feature
+│   │   ├── router.py     HTTP: paths, status codes, dependencies
+│   │   ├── service.py    the feature's rules
+│   │   ├── repository.py the feature's queries
+│   │   └── schemas.py    Pydantic request and response models
+│   └── users/
+│       └── models.py     SQLAlchemy models of the feature's tables, when it has any: here User, for `users`
 ├── scripts/
 │   └── export_openapi.py prints the OpenAPI schema, for the web's types
 └── tests/                tests mirror the app
@@ -133,6 +135,7 @@ Rules:
 - The flow goes one way only: router → service → repository → database. A router never calls a repository, even when the service only passes the call on.
 - A feature uses another feature only through its service, never through its repository or models.
 - `core/` imports nothing from the features. What several features use goes in `core/`.
+- Models map tables that Liquibase already created, all on the one `Base` in `core/database.py`. Columns the database fills, such as `id` and `created_at`, use a `server_default`.
 - The API never creates or alters the schema: no `create_all()` and no Alembic ([ADR-0005](adr/0005-liquibase-owns-the-database-schema.md)). It reaches the database through `DATABASE_URL`.
 - Every path starts with `/api`: `main.py` registers each router with that prefix, so no path is left for the web's pages.
 - Tests call the API through FastAPI's `TestClient` and swap a feature's repository for a fake through `dependency_overrides`.
