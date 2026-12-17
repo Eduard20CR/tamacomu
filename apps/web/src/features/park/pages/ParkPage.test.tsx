@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
+import { logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
 import { App } from "../../../App";
 
 beforeEach(() => {
   window.history.pushState({}, "", "/app");
+  logIn();
 });
 
 describe("the Park page", () => {

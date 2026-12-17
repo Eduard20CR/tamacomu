@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
+import { auth } from "../../../../test/fakeAuth";
 import { server } from "../../../../test/server";
 import { App } from "../../../App";
 
@@ -9,6 +10,18 @@ beforeEach(() => {
 });
 
 describe("the API status page", () => {
+  it("needs no session", async () => {
+    server.use(http.get("/api/status", () => HttpResponse.error()));
+
+    render(<App />);
+
+    await screen.findByRole("alert");
+    expect(
+      screen.getByRole("heading", { name: "API status" }),
+    ).toBeInTheDocument();
+    expect(auth.signinRedirect).not.toHaveBeenCalled();
+  });
+
   it('is titled "API status"', async () => {
     server.use(http.get("/api/status", () => HttpResponse.error()));
 

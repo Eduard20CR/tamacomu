@@ -14,5 +14,12 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: ["./test/setup.ts"],
+    // Made-up Cognito settings: no test reaches Cognito.
+    env: {
+      VITE_COGNITO_AUTHORITY:
+        "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_TEST",
+      VITE_COGNITO_CLIENT_ID: "test-client-id",
+      VITE_COGNITO_DOMAIN: "https://tamagumi-test.auth.example.com",
+    },
   },
 });
