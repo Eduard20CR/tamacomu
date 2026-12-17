@@ -4,6 +4,7 @@ import { AuthProvider } from "react-oidc-context";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import { oidcConfig } from "./core/auth";
 import { IndexApiStatus } from "./features/api-status/pages/IndexApiStatus";
+import { AuthCallbackPage } from "./features/auth/pages/AuthCallbackPage";
 import { RequireAuth } from "./features/auth/pages/RequireAuth";
 import { HomePage } from "./features/home/pages/HomePage";
 import { ParkPage } from "./features/park/pages/ParkPage";
@@ -18,6 +19,7 @@ const routes = [
     element: <RequireAuth />,
     children: [{ index: true, element: <ParkPage /> }],
   },
+  { path: "/auth/callback", element: <AuthCallbackPage /> },
   { path: "/status", element: <IndexApiStatus /> },
 ];
 
