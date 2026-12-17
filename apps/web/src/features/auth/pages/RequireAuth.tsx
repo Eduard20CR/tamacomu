@@ -6,29 +6,39 @@ import { useMe } from "../hooks/useMe";
 
 export function RequireAuth() {
   const { pathname, search, hash } = useLocation();
-  const session = useEnsureSession(`${pathname}${search}${hash}`);
-  const me = useMe();
-  const isTokenRefused =
-    me.error instanceof HttpError && me.error.status === 401;
-  const { logIn } = session;
-  const hasStartedLoginRef = useRef(false);
+  const pageToReturnTo = `${pathname}${search}${hash}`;
 
-  // The API refused the token, so a silent renewal would not help: the User
-  // logs in again straight away. Only once, because `logIn` changes with every
-  // change of the session, and starting the login changes the session.
+  const { hasSession, couldNotOpenLogin, goToLogin } =
+    useEnsureSession(pageToReturnTo);
+  const userRequest = useMe();
+
+  const apiRejectedAccessToken =
+    userRequest.error instanceof HttpError && userRequest.error.status === 401;
+  const apiFailedForAnotherReason =
+    userRequest.isError && !apiRejectedAccessToken;
+  const alreadySentToLoginAfterRejectionRef = useRef(false);
+
+  // Renewing the session would not help: the API rejected the token, so the
+  // User logs in again. Only once, because this effect runs again on every
+  // render and going to the login renders this page again.
   useEffect(() => {
-    if (isTokenRefused && !hasStartedLoginRef.current) {
-      hasStartedLoginRef.current = true;
-      void logIn();
+    if (
+      apiRejectedAccessToken &&
+      !alreadySentToLoginAfterRejectionRef.current
+    ) {
+      alreadySentToLoginAfterRejectionRef.current = true;
+      void goToLogin();
     }
-  }, [isTokenRefused, logIn]);
+  }, [apiRejectedAccessToken, goToLogin]);
 
-  const hasFailed = session.loginFailed || (me.isError && !isTokenRefused);
-  if (hasFailed) {
+  if (couldNotOpenLogin || apiFailedForAnotherReason) {
     return <p role="alert">The game could not load your account.</p>;
   }
-  if (!session.hasSession || !me.isSuccess) {
+
+  const isWaitingForSessionOrUser = !hasSession || !userRequest.isSuccess;
+  if (isWaitingForSessionOrUser) {
     return <p role="status">Loading…</p>;
   }
+
   return <Outlet />;
 }

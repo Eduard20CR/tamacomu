@@ -7,6 +7,7 @@ export function useMe() {
   const auth = useAuth();
   const accessToken = auth.user?.access_token;
   const cognitoSub = auth.user?.profile.sub;
+  const hasValidSession = auth.isAuthenticated && Boolean(accessToken);
 
   return useQuery({
     queryKey: ["me", cognitoSub],
@@ -16,17 +17,18 @@ export function useMe() {
       }
       return getMe(accessToken);
     },
-    enabled: auth.isAuthenticated && Boolean(accessToken),
+    enabled: hasValidSession,
     // The User does not change while the game is open, so it is not asked for
     // again when the User returns to the tab.
     staleTime: Infinity,
-    retry: shouldRetry,
+    retry: retryUnlessApiRejectedAccessToken,
   });
 }
 
 // A 401 means the API does not accept the token: asking again will not change
 // that.
-function shouldRetry(failureCount: number, error: Error) {
-  const isTokenRefused = error instanceof HttpError && error.status === 401;
-  return !isTokenRefused && failureCount < 3;
+function retryUnlessApiRejectedAccessToken(failureCount: number, error: Error) {
+  const apiRejectedAccessToken =
+    error instanceof HttpError && error.status === 401;
+  return !apiRejectedAccessToken && failureCount < 3;
 }

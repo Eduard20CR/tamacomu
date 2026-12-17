@@ -4,35 +4,37 @@ import { useAuth } from "react-oidc-context";
 // The library renews tokens only before they expire, so a session whose access
 // token expired while the game was closed is renewed here with its refresh
 // token. Only when that is not possible is the User sent to Managed Login.
-export function useEnsureSession(returnTo: string) {
+export function useEnsureSession(pageToReturnTo: string) {
   const auth = useAuth();
-  const hasTriedRenewalRef = useRef(false);
   const refreshToken = auth.user?.refresh_token;
+  const alreadyTriedToRecoverSessionRef = useRef(false);
   // The library never rejects: it keeps the failure in `auth.error`. A failed
   // silent renewal is not checked, because the login still follows it.
-  const loginFailed = auth.error?.source === "signinRedirect";
+  const couldNotOpenLogin = auth.error?.source === "signinRedirect";
 
-  const logIn = () => auth.signinRedirect({ state: returnTo });
+  const goToLogin = () => auth.signinRedirect({ state: pageToReturnTo });
 
   useEffect(() => {
     if (auth.isAuthenticated) {
       // A later expiry gets its own renewal.
-      hasTriedRenewalRef.current = false;
+      alreadyTriedToRecoverSessionRef.current = false;
       return;
     }
-    if (auth.isLoading || auth.activeNavigator || hasTriedRenewalRef.current) {
-      return;
-    }
-    hasTriedRenewalRef.current = true;
 
-    async function renewSessionOrLogIn() {
+    const authLibraryIsBusy = auth.isLoading || Boolean(auth.activeNavigator);
+    if (authLibraryIsBusy || alreadyTriedToRecoverSessionRef.current) {
+      return;
+    }
+    alreadyTriedToRecoverSessionRef.current = true;
+
+    async function renewSessionOrGoToLogin() {
       const renewedUser = refreshToken ? await auth.signinSilent() : null;
       if (!renewedUser) {
-        await auth.signinRedirect({ state: returnTo });
+        await auth.signinRedirect({ state: pageToReturnTo });
       }
     }
-    void renewSessionOrLogIn();
-  }, [auth, refreshToken, returnTo]);
+    void renewSessionOrGoToLogin();
+  }, [auth, refreshToken, pageToReturnTo]);
 
-  return { hasSession: auth.isAuthenticated, loginFailed, logIn };
+  return { hasSession: auth.isAuthenticated, couldNotOpenLogin, goToLogin };
 }
