@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { auth, logIn } from "../../../../test/fakeAuth";
+import { auth, loggedInUser, logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
 import { me, server } from "../../../../test/server";
 import { App } from "../../../App";
@@ -26,7 +26,7 @@ describe("the pages under /app", () => {
   });
 
   it("ask the API for the User with the access token, then show the Park", async () => {
-    logIn({ access_token: "the-access-token", refresh_token: "refresh" });
+    logIn({ access_token: "the-access-token" });
     const authorizations: (string | null)[] = [];
     server.use(
       http.get("/api/me", ({ request }) => {
@@ -122,8 +122,15 @@ describe("the pages under /app", () => {
   });
 
   it("without a session first try to renew it with the refresh token", async () => {
-    auth.user = { access_token: "expired", refresh_token: "refresh" };
-    auth.signinSilent.mockResolvedValue({ refresh_token: "new" });
+    auth.user = {
+      ...loggedInUser,
+      access_token: "expired",
+      refresh_token: "refresh",
+    };
+    auth.signinSilent.mockResolvedValue({
+      ...loggedInUser,
+      refresh_token: "new",
+    });
 
     render(<App />);
 
@@ -135,7 +142,11 @@ describe("the pages under /app", () => {
   });
 
   it("while renewing an expired session do not ask for the User with the expired token", async () => {
-    auth.user = { access_token: "expired", refresh_token: "refresh" };
+    auth.user = {
+      ...loggedInUser,
+      access_token: "expired",
+      refresh_token: "refresh",
+    };
     auth.signinSilent.mockReturnValue(new Promise(() => {}));
     let calls = 0;
     server.use(
@@ -160,7 +171,11 @@ describe("the pages under /app", () => {
   });
 
   it("start the login when the refresh token no longer works", async () => {
-    auth.user = { access_token: "expired", refresh_token: "revoked" };
+    auth.user = {
+      ...loggedInUser,
+      access_token: "expired",
+      refresh_token: "revoked",
+    };
     auth.signinSilent.mockRejectedValue(new Error("invalid_grant"));
 
     render(<App />);

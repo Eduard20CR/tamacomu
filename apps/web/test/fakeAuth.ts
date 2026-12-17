@@ -8,6 +8,7 @@ import { vi } from "vitest";
 type FakeUser = {
   access_token?: string;
   refresh_token?: string;
+  profile: { sub: string };
   state?: unknown;
 };
 
@@ -30,12 +31,15 @@ export function resetAuth() {
   Object.assign(auth, freshAuth());
 }
 
-// A User who is logged in.
-export function logIn(
-  user: FakeUser = { access_token: "access-token", refresh_token: "refresh" },
-) {
+export const loggedInUser: FakeUser = {
+  access_token: "access-token",
+  refresh_token: "refresh",
+  profile: { sub: "cognito-sub" },
+};
+
+export function logIn(changes: Partial<FakeUser> = {}) {
   auth.isAuthenticated = true;
-  auth.user = user;
+  auth.user = { ...loggedInUser, ...changes };
 }
 
 export const useAuth = vi.fn(() => auth);
