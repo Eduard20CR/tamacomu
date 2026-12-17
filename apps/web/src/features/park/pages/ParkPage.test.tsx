@@ -4,7 +4,7 @@ import { games } from "../../../../test/fakePhaser";
 import { App } from "../../../App";
 
 beforeEach(() => {
-  window.history.pushState({}, "", "/");
+  window.history.pushState({}, "", "/app");
 });
 
 describe("the Park page", () => {
