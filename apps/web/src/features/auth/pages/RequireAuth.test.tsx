@@ -122,7 +122,7 @@ describe("the pages under /app", () => {
   });
 
   it("without a session first try to renew it with the refresh token", async () => {
-    auth.user = { refresh_token: "refresh" };
+    auth.user = { access_token: "expired", refresh_token: "refresh" };
     auth.signinSilent.mockResolvedValue({ refresh_token: "new" });
 
     render(<App />);
@@ -134,8 +134,33 @@ describe("the pages under /app", () => {
     expect(games).toHaveLength(0);
   });
 
+  it("while renewing an expired session do not ask for the User with the expired token", async () => {
+    auth.user = { access_token: "expired", refresh_token: "refresh" };
+    auth.signinSilent.mockReturnValue(new Promise(() => {}));
+    let calls = 0;
+    server.use(
+      http.get("/api/me", () => {
+        calls += 1;
+        return HttpResponse.json(
+          { detail: "Not authenticated" },
+          { status: 401 },
+        );
+      }),
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(auth.signinSilent).toHaveBeenCalled();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(calls).toBe(0);
+    expect(auth.signinRedirect).not.toHaveBeenCalled();
+    expect(games).toHaveLength(0);
+  });
+
   it("start the login when the refresh token no longer works", async () => {
-    auth.user = { refresh_token: "revoked" };
+    auth.user = { access_token: "expired", refresh_token: "revoked" };
     auth.signinSilent.mockRejectedValue(new Error("invalid_grant"));
 
     render(<App />);
