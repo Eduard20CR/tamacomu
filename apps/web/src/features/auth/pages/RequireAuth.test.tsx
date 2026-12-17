@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { auth, loggedInUser, logIn } from "../../../../test/fakeAuth";
+import { auth, cognito, loggedInUser, logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
 import { me, server } from "../../../../test/server";
 import { App } from "../../../App";
@@ -81,6 +81,7 @@ describe("the pages under /app", () => {
         state: "/app?tab=1#top",
       });
     });
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(auth.signinRedirect).toHaveBeenCalledTimes(1);
     expect(auth.signinSilent).not.toHaveBeenCalled();
     expect(games).toHaveLength(0);
@@ -121,13 +122,13 @@ describe("the pages under /app", () => {
     expect(screen.getByText("Loading…")).toBeInTheDocument();
   });
 
-  it("without a session first try to renew it with the refresh token", async () => {
+  it("without a session first renew it with the refresh token, then show the Park", async () => {
     auth.user = {
       ...loggedInUser,
       access_token: "expired",
       refresh_token: "refresh",
     };
-    auth.signinSilent.mockResolvedValue({
+    cognito.signinSilent.mockResolvedValue({
       ...loggedInUser,
       refresh_token: "new",
     });
@@ -135,10 +136,10 @@ describe("the pages under /app", () => {
     render(<App />);
 
     await waitFor(() => {
-      expect(auth.signinSilent).toHaveBeenCalled();
+      expect(games).toHaveLength(1);
     });
+    expect(auth.signinSilent).toHaveBeenCalledOnce();
     expect(auth.signinRedirect).not.toHaveBeenCalled();
-    expect(games).toHaveLength(0);
   });
 
   it("while renewing an expired session do not ask for the User with the expired token", async () => {
@@ -147,7 +148,7 @@ describe("the pages under /app", () => {
       access_token: "expired",
       refresh_token: "refresh",
     };
-    auth.signinSilent.mockReturnValue(new Promise(() => {}));
+    cognito.signinSilent.mockReturnValue(new Promise(() => {}));
     let calls = 0;
     server.use(
       http.get("/api/me", () => {
@@ -176,7 +177,7 @@ describe("the pages under /app", () => {
       access_token: "expired",
       refresh_token: "revoked",
     };
-    auth.signinSilent.mockRejectedValue(new Error("invalid_grant"));
+    cognito.signinSilent.mockRejectedValue(new Error("invalid_grant"));
 
     render(<App />);
 
@@ -188,7 +189,7 @@ describe("the pages under /app", () => {
   });
 
   it("show a message when the login cannot start without a session", async () => {
-    auth.signinRedirect.mockRejectedValue(new Error("network"));
+    cognito.signinRedirect.mockRejectedValue(new Error("network"));
 
     render(<App />);
 
@@ -200,8 +201,8 @@ describe("the pages under /app", () => {
 
   it("show a message when neither the renewal nor the login works", async () => {
     auth.user = { ...loggedInUser, access_token: "expired" };
-    auth.signinSilent.mockRejectedValue(new Error("invalid_grant"));
-    auth.signinRedirect.mockRejectedValue(new Error("network"));
+    cognito.signinSilent.mockRejectedValue(new Error("invalid_grant"));
+    cognito.signinRedirect.mockRejectedValue(new Error("network"));
 
     render(<App />);
 
@@ -214,7 +215,7 @@ describe("the pages under /app", () => {
 
   it("show a message when the API refuses the access token and the login cannot start", async () => {
     logIn();
-    auth.signinRedirect.mockRejectedValue(new Error("network"));
+    cognito.signinRedirect.mockRejectedValue(new Error("network"));
     server.use(
       http.get("/api/me", () =>
         HttpResponse.json({ detail: "Not authenticated" }, { status: 401 }),
@@ -226,6 +227,8 @@ describe("the pages under /app", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "The game could not load your account.",
     );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(auth.signinRedirect).toHaveBeenCalledTimes(1);
     expect(games).toHaveLength(0);
   });
 
