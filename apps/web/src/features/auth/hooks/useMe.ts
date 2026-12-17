@@ -10,7 +10,12 @@ export function useMe() {
 
   return useQuery({
     queryKey: ["me", cognitoSub],
-    queryFn: () => getMe(accessToken ?? ""),
+    queryFn: () => {
+      if (!accessToken) {
+        throw new Error("There is no access token to ask for the User with.");
+      }
+      return getMe(accessToken);
+    },
     enabled: auth.isAuthenticated && Boolean(accessToken),
     // The User does not change while the game is open, so it is not asked for
     // again when the User returns to the tab.

@@ -31,10 +31,10 @@ export const cognito = freshCognito();
 // state, which gives a new `auth` object, and a failure sets `auth.error` with
 // its `source` and resolves null.
 function fakeNavigator(name: NavigatorName) {
-  return vi.fn(async (args?: unknown) => {
+  return vi.fn<(args?: unknown) => Promise<FakeUser | null>>(async () => {
     changeAuth({ isLoading: true, activeNavigator: name });
     try {
-      const user = await cognito[name](args);
+      const user = await cognito[name]();
       if (user) {
         changeAuth({ user, isAuthenticated: true, error: undefined });
       }
