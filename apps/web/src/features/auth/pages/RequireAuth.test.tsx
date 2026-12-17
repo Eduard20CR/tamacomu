@@ -11,12 +11,14 @@ beforeEach(() => {
 });
 
 describe("the pages under /app", () => {
-  it("show the Park with a session", () => {
+  it("show the Park with a session", async () => {
     logIn();
 
     render(<App />);
 
-    expect(games).toHaveLength(1);
+    await waitFor(() => {
+      expect(games).toHaveLength(1);
+    });
     expect(auth.signinRedirect).not.toHaveBeenCalled();
   });
 
