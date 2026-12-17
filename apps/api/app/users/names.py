@@ -1,0 +1,73 @@
+import random
+
+# About 30 words each. The longest adjective, a space and the longest noun fit in
+# the 50 characters a User's name may have.
+ADJECTIVES = (
+    "Sleepy",
+    "Happy",
+    "Brave",
+    "Gentle",
+    "Curious",
+    "Fluffy",
+    "Sunny",
+    "Quiet",
+    "Bouncy",
+    "Clever",
+    "Cozy",
+    "Daring",
+    "Fuzzy",
+    "Giggly",
+    "Jolly",
+    "Kind",
+    "Lucky",
+    "Merry",
+    "Nimble",
+    "Peppy",
+    "Plucky",
+    "Rosy",
+    "Silly",
+    "Sparkly",
+    "Swift",
+    "Tiny",
+    "Witty",
+    "Zesty",
+    "Dreamy",
+    "Breezy",
+)
+NOUNS = (
+    "Mango",
+    "Otter",
+    "Pebble",
+    "Comet",
+    "Muffin",
+    "Panda",
+    "Maple",
+    "Biscuit",
+    "Clover",
+    "Dumpling",
+    "Falcon",
+    "Garnet",
+    "Hazel",
+    "Kiwi",
+    "Lantern",
+    "Meadow",
+    "Noodle",
+    "Olive",
+    "Pickle",
+    "Puddle",
+    "Robin",
+    "Sprout",
+    "Thistle",
+    "Tulip",
+    "Walrus",
+    "Willow",
+    "Acorn",
+    "Badger",
+    "Cricket",
+    "Pumpkin",
+)
+
+
+def random_name(rng: random.Random) -> str:
+    """A User's first name, such as "Sleepy Mango"."""
+    return f"{rng.choice(ADJECTIVES)} {rng.choice(NOUNS)}"
