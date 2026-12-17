@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check and its access token check, the web skeleton with an empty Park and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with an empty Park and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -121,13 +121,16 @@ apps/api/
 │   │   ├── service.py    the feature's rules
 │   │   ├── repository.py the feature's queries
 │   │   └── schemas.py    Pydantic request and response models
-│   └── users/
-│       └── models.py     SQLAlchemy models of the feature's tables, when it has any: here User, for `users`
+│   └── users/            the User: GET /api/me
+│       ├── router.py, service.py, repository.py, schemas.py
+│       ├── models.py     SQLAlchemy models of the feature's tables, when it has any: here User, for `users`
+│       └── names.py      the random name a new User gets
 ├── scripts/
 │   └── export_openapi.py prints the OpenAPI schema, for the web's types
 └── tests/                tests mirror the app
     ├── core/
-    └── status/
+    ├── status/
+    └── users/
 ```
 
 Rules:
@@ -180,6 +183,13 @@ infra/
 - Each configuration pins the Terraform and AWS provider versions and commits its `.terraform.lock.hcl`. `.gitignore` keeps every `*.tfstate`, `*.tfstate.*` and `.terraform/` out of git.
 
 ## Main flows
+
+### The first login
+
+1. The User logs in with Cognito, and the web calls `GET /api/me` with the access token.
+2. The API checks the token and takes its `sub` ([Access token check](#access-token-check)).
+3. The API looks up the User by `cognito_sub`. If there is none, it inserts one with a random name, an English adjective and noun such as "Sleepy Mango" from the lists in `users/names.py`, with `ON CONFLICT (cognito_sub) DO NOTHING`, and looks it up again, so when two first calls race both answer the User that was inserted first.
+4. The API answers 200 with `{"id": "<uuid>", "name": "<name>"}`. Later calls answer the same User; an existing name never changes. Without a valid token it answers 401.
 
 ### A Gummy is born
 
