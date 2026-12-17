@@ -156,7 +156,7 @@ npm run typecheck       # type check, with tsc --noEmit
 npm run build           # production build in dist/
 ```
 
-The tests do not need the API: MSW answers `/api/status`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
+The tests do not need the API: MSW answers `/api/status` and `/api/me`, and Phaser, which cannot draw in jsdom, is replaced by a fake.
 
 ### The web's API types
 
