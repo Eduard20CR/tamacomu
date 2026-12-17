@@ -6,7 +6,7 @@ Tamagumi is a 2D web game where a User cares for up to 6 Gummies in a shared Par
 
 The first version: the User logs in, has Gummies born, sees them in the Park, chats with them, and feeds, cleans and plays with them. Turns only lower Needs, and a Gummy can die from neglect. After that: Gummies choose their own Actions with tools, talk and fight with each other, and remember with RAG.
 
-So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, an empty Park at `/app` and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
+So far the local database, the API skeleton with its status check, its access token check and `GET /api/me`, which creates the User on first login, the web skeleton with a Home page, log in, sign up and log out with Cognito's Managed Login, an empty Park at `/app` that needs a session and a page with the API status, the Terraform bootstrap of the state bucket and the prod environment with the Cognito User Pool exist. The rest of this page describes the agreed shape.
 
 ## How the repo is organized
 
@@ -75,21 +75,29 @@ apps/web/
 ├── vite.config.ts        the dev proxy to the API and the Vitest settings
 ├── eslint.config.js      typescript-eslint's type-aware strict rules and the import rules below
 ├── eslint.config.test.ts proves that lint fails on each import rule
-├── test/                 test setup: jest-dom matchers, the MSW server and the fake Phaser
+├── .env.example          the template of apps/web/.env: the VITE_COGNITO_* settings
+├── test/                 test setup: jest-dom matchers, the MSW server, the fake Phaser and the fake session
 └── src/
     ├── main.tsx          the Vite entry: renders App
-    ├── App.tsx           the providers (TanStack Query) and the router: / (Home), /app (the game's pages) and /status
+    ├── vite-env.d.ts     the types of the VITE_* settings
+    ├── App.tsx           the providers (Cognito's AuthProvider, TanStack Query) and the router: / (Home), /app (the game's pages), /auth/callback and /status
     ├── api/
     │   └── schema.d.ts   the API's types, generated from its OpenAPI schema; never edited by hand
     ├── core/             what exists once
-    │   └── client.ts     the API client (openapi-fetch, typed by api/schema.d.ts) and HttpError
+    │   ├── client.ts     the API client (openapi-fetch, typed by api/schema.d.ts) and HttpError
+    │   └── auth.ts       the Cognito settings from .env and the oidc-client-ts settings
     ├── shared/           reusable pieces with no domain (empty for now)
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
         ├── api-status/
         │   ├── pages/IndexApiStatus.tsx the API status page, at /status
         │   └── api/getStatus.ts, hooks/useStatus.ts, components/ApiStatus.tsx
+        ├── auth/
+        │   ├── pages/RequireAuth.tsx     the guard: the layout route of /app
+        │   ├── pages/AppLayout.tsx       the layout of the pages under /app, with "Log out"
+        │   ├── pages/AuthCallbackPage.tsx /auth/callback, where Managed Login returns
+        │   └── hooks/useSignIn.ts, useSignUp.ts, useSignOut.ts
         ├── home/
-        │   └── pages/HomePage.tsx       the public Home page, at /: the game's name and a link to the Park
+        │   └── pages/HomePage.tsx       the public Home page, at /: the game's name, and "Log in" and "Sign up" without a session or a link to the Park with one
         └── park/
             ├── pages/ParkPage.tsx       the Park page, at /app
             ├── components/ParkGame.tsx  mounts the Phaser game in a div and destroys it on unmount
@@ -102,8 +110,19 @@ Rules (ESLint checks the import rules of the first two, and `eslint.config.test.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
 - The web calls the API only through `client` in `core/client.ts`, and writes no API type by hand: they come from the API's OpenAPI schema ([ADR-0008](adr/0008-openapi-schema-is-the-api-web-contract.md)). After changing the API's models or routes, run `scripts/generate-api-types.sh` from the repo root and commit the new `src/api/schema.d.ts`. It needs no server and no database: `apps/api/scripts/export_openapi.py` prints `app.openapi()`, and `openapi-typescript` turns it into types.
 - The web calls the API with paths under `/api` on the page's own origin, and no page path starts with `/api`, so a page and an API path never share a URL. In development Vite's dev proxy sends everything under `/api` to `http://127.0.0.1:8000`, so there is no CORS.
-- `/app` is a parent route that draws its children in an `<Outlet />`: every page of the game goes under it as a child, with the Park as its index. `/` and `/status` stay outside it.
-- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
+- `/app` is a parent route whose element is the guard `RequireAuth`, which draws its children in an `<Outlet />` only with a session: every page of the game goes under it as a child of `AppLayout`, with the Park as its index. `/`, `/auth/callback` and `/status` stay outside it and need no session.
+- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. They replace `react-oidc-context`'s `AuthProvider` and `useAuth` with the fake session in `test/fakeAuth.ts` the same way, and `vite.config.ts` gives them made-up `VITE_COGNITO_*` values, so no test reaches Cognito. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
+
+### Web login
+
+The web logs the User in with Cognito's Managed Login through `react-oidc-context` and `oidc-client-ts`, with the authorization code flow and PKCE and the scopes `openid email profile`.
+
+- Its settings come from `VITE_COGNITO_AUTHORITY` (the User Pool's issuer), `VITE_COGNITO_CLIENT_ID` (the public app client) and `VITE_COGNITO_DOMAIN` (the Managed Login domain) in `apps/web/.env`, whose template is `apps/web/.env.example` ([ADR-0007](adr/0007-one-env-file-per-app.md)). None is a secret. Vite builds them into the page. `core/auth.ts` reads them, and a missing one stops the app at startup with a message that names it.
+- `App.tsx` wraps everything in `AuthProvider`. The session is kept in `localStorage`, so it survives new tabs and browser restarts. Cognito does not publish its logout URL, so `core/auth.ts` gives it to the library as `<VITE_COGNITO_DOMAIN>/logout`.
+- The guard `RequireAuth` is the layout route of `/app`. With a session it draws the page. Without one, and once the session has loaded, it first renews it with the refresh token, if there is one, and only if that fails sends the User to Managed Login's login page, with the page asked for (path, query and hash) in the `state` of `signinRedirect`. While it waits it shows "Loading…".
+- Managed Login returns to `<origin>/auth/callback`, where `AuthProvider` exchanges the one-time code for tokens. `AuthCallbackPage` then goes, with `replace` so the code does not stay in the browser history, to the page in the `state` if it is an internal path (it starts with `/`, and not with `//` or `/\`), and to `/app` otherwise. A failed login shows its error and a link back to `/`. Without a code (for example, opened from the browser history) it goes to `/app` with a session, and shows an error and the link back to `/` without one.
+- The Home's "Log in" opens Managed Login's login page, which links to its sign-up page. Its "Sign up" opens the sign-up page directly: a second `UserManager`, with the same settings but its authorization endpoint at `<VITE_COGNITO_DOMAIN>/signup`, which takes the same parameters as `/oauth2/authorize`. Its `state` and PKCE verifier go to `localStorage`, the store both share, so `AuthProvider` finishes a sign-up like a login. After either, the User lands on `/app`.
+- "Log out", in `AppLayout`, clears the session and opens Cognito's `/logout` with `client_id` and `logout_uri` `<origin>/`, the names Cognito asks for, so the session also ends in Cognito and the User returns to the Home.
 
 ### API structure
 
