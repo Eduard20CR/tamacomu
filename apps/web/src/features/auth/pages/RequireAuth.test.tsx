@@ -1,7 +1,9 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { auth, logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
+import { me, server } from "../../../../test/server";
 import { App } from "../../../App";
 
 beforeEach(() => {
@@ -16,6 +18,26 @@ describe("the pages under /app", () => {
 
     expect(games).toHaveLength(1);
     expect(auth.signinRedirect).not.toHaveBeenCalled();
+  });
+
+  it("ask the API for the User with the access token, then show the Park", async () => {
+    logIn({ access_token: "the-access-token", refresh_token: "refresh" });
+    const authorizations: (string | null)[] = [];
+    server.use(
+      http.get("/api/me", ({ request }) => {
+        authorizations.push(request.headers.get("Authorization"));
+        return HttpResponse.json(me);
+      }),
+    );
+
+    render(<App />);
+
+    expect(games).toHaveLength(0);
+    expect(screen.getByText("Loading…")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(games).toHaveLength(1);
+    });
+    expect(authorizations).toEqual(["Bearer the-access-token"]);
   });
 
   it("without a session do not show the Park and start the login with the page asked for", async () => {

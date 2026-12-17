@@ -5,7 +5,11 @@
 import type { ReactNode } from "react";
 import { vi } from "vitest";
 
-type FakeUser = { refresh_token?: string; state?: unknown };
+type FakeUser = {
+  access_token?: string;
+  refresh_token?: string;
+  state?: unknown;
+};
 
 function freshAuth() {
   return {
@@ -27,7 +31,9 @@ export function resetAuth() {
 }
 
 // A User who is logged in.
-export function logIn(user: FakeUser = { refresh_token: "refresh" }) {
+export function logIn(
+  user: FakeUser = { access_token: "access-token", refresh_token: "refresh" },
+) {
   auth.isAuthenticated = true;
   auth.user = user;
 }
