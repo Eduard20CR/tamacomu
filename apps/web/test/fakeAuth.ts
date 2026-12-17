@@ -32,9 +32,7 @@ export function logIn(user: FakeUser = { refresh_token: "refresh" }) {
   auth.user = user;
 }
 
-export function useAuth() {
-  return auth;
-}
+export const useAuth = vi.fn(() => auth);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   return children;

@@ -1,17 +1,21 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { createBrowserRouter, Outlet, RouterProvider } from "react-router";
+import { AuthProvider } from "react-oidc-context";
+import { createBrowserRouter, RouterProvider } from "react-router";
+import { oidcConfig } from "./core/auth";
 import { IndexApiStatus } from "./features/api-status/pages/IndexApiStatus";
+import { RequireAuth } from "./features/auth/pages/RequireAuth";
 import { HomePage } from "./features/home/pages/HomePage";
 import { ParkPage } from "./features/park/pages/ParkPage";
 
 // Page paths never start with /api: that prefix belongs to the API.
 const routes = [
   { path: "/", element: <HomePage /> },
-  // Every page of the game goes under /app as a child, drawn in its Outlet.
+  // Every page of the game goes under /app as a child, drawn in the Outlet of
+  // RequireAuth, so each one needs a session.
   {
     path: "/app",
-    element: <Outlet />,
+    element: <RequireAuth />,
     children: [{ index: true, element: <ParkPage /> }],
   },
   { path: "/status", element: <IndexApiStatus /> },
@@ -24,8 +28,10 @@ export function App() {
   const [router] = useState(() => createBrowserRouter(routes));
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
+    <AuthProvider {...oidcConfig}>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </AuthProvider>
   );
 }
