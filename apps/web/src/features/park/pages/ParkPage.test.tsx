@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { logIn } from "../../../../test/fakeAuth";
 import { games } from "../../../../test/fakePhaser";
@@ -10,9 +10,12 @@ beforeEach(() => {
 });
 
 describe("the Park page", () => {
-  it("mounts the Park game in the page and stops it when the page goes away", () => {
+  it("mounts the Park game in the page and stops it when the page goes away", async () => {
     const { unmount } = render(<App />);
 
+    await waitFor(() => {
+      expect(games).toHaveLength(1);
+    });
     const game = games.at(-1);
     expect(game).toBeDefined();
     expect(game?.config.parent).toBeInstanceOf(HTMLElement);
@@ -24,11 +27,11 @@ describe("the Park page", () => {
     expect(game?.destroyed).toBe(true);
   });
 
-  it("does not show the API status", () => {
+  it("does not show the API status", async () => {
     render(<App />);
 
     expect(
-      screen.getByRole("heading", { name: "Tamagumi" }),
+      await screen.findByRole("heading", { name: "Tamagumi" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/Checking the API|API ok|API error/),

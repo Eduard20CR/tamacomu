@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
 import { AuthProvider } from "react-oidc-context";
 import { createBrowserRouter, RouterProvider } from "react-router";
-import { oidcConfig } from "./core/auth";
+import { userManager } from "./core/auth";
 import { IndexApiStatus } from "./features/api-status/pages/IndexApiStatus";
 import { AppLayout } from "./features/auth/pages/AppLayout";
 import { AuthCallbackPage } from "./features/auth/pages/AuthCallbackPage";
@@ -36,7 +36,7 @@ export function App() {
   const [router] = useState(() => createBrowserRouter(routes));
 
   return (
-    <AuthProvider {...oidcConfig}>
+    <AuthProvider userManager={userManager}>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
       </QueryClientProvider>

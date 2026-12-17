@@ -1,4 +1,8 @@
-import { type UserManagerSettings, WebStorageStateStore } from "oidc-client-ts";
+import {
+  UserManager,
+  type UserManagerSettings,
+  WebStorageStateStore,
+} from "oidc-client-ts";
 
 // Fails at startup with a clear message, instead of a confusing login error
 // later.
@@ -38,3 +42,6 @@ export const oidcConfig = {
   // Cognito does not publish its logout URL, so the library is told where it is.
   metadataSeed: { end_session_endpoint: `${cognitoDomain}/logout` },
 } satisfies UserManagerSettings;
+
+// The one session of the app: AuthProvider and core/session.ts both use it.
+export const userManager = new UserManager(oidcConfig);

@@ -9,10 +9,10 @@ beforeEach(() => {
 });
 
 describe("the /app layout", () => {
-  it('"Log out" ends the session in Cognito and returns to the Home', () => {
+  it('"Log out" ends the session in Cognito and returns to the Home', async () => {
     render(<App />);
 
-    screen.getByRole("button", { name: "Log out" }).click();
+    (await screen.findByRole("button", { name: "Log out" })).click();
 
     expect(auth.signoutRedirect).toHaveBeenCalledWith({
       extraQueryParams: {

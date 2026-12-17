@@ -3,6 +3,7 @@ import { cleanup } from "@testing-library/react";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { resetAuth } from "./fakeAuth";
 import { games } from "./fakePhaser";
+import { resetSession } from "./fakeSession";
 import { server } from "./server";
 
 // Every page renders through App, which imports the Park's Phaser game.
@@ -14,6 +15,8 @@ vi.mock("react-oidc-context", async () => ({
   )),
   ...(await import("./fakeAuth")),
 }));
+// No test reaches Cognito through core/session.ts either.
+vi.mock("../src/core/session", () => import("./fakeSession"));
 
 beforeAll(() => {
   server.listen({ onUnhandledFrame: "error" });
@@ -21,6 +24,7 @@ beforeAll(() => {
 beforeEach(() => {
   games.length = 0;
   resetAuth();
+  resetSession();
 });
 afterEach(() => {
   cleanup();

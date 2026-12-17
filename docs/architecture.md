@@ -84,8 +84,9 @@ apps/web/
     ├── api/
     │   └── schema.d.ts   the API's types, generated from its OpenAPI schema; never edited by hand
     ├── core/             what exists once
-    │   ├── client.ts     the API client (openapi-fetch, typed by api/schema.d.ts) and HttpError
-    │   └── auth.ts       the Cognito settings from .env and the oidc-client-ts settings
+    │   ├── client.ts     the API client (openapi-fetch, typed by api/schema.d.ts), its token and 401 middleware, and HttpError
+    │   ├── auth.ts       the Cognito settings from .env, the oidc-client-ts settings and the one UserManager
+    │   └── session.ts    getAccessToken and goToLogin, the only code that renews a session or opens the login
     ├── shared/           reusable pieces with no domain (empty for now)
     └── features/         one folder per feature, with pages/, components/, hooks/ and api/ as each needs them
         ├── api-status/
@@ -95,7 +96,8 @@ apps/web/
         │   ├── pages/RequireAuth.tsx     the guard: the layout route of /app
         │   ├── pages/AppLayout.tsx       the layout of the pages under /app, with "Log out"
         │   ├── pages/AuthCallbackPage.tsx /auth/callback, where Managed Login returns
-        │   └── hooks/useSignIn.ts, useSignUp.ts, useSignOut.ts
+        │   ├── api/getMe.ts              GET /api/me with the access token
+        │   └── hooks/useMe.ts, useSignIn.ts, useSignUp.ts, useSignOut.ts
         ├── home/
         │   └── pages/HomePage.tsx       the public Home page, at /: the game's name, and "Log in" and "Sign up" without a session or a link to the Park with one
         └── park/
@@ -110,16 +112,19 @@ Rules (ESLint checks the import rules of the first two, and `eslint.config.test.
 - React draws the page around the game; Phaser draws only inside the Park's canvas. Only `game/` imports Phaser.
 - The web calls the API only through `client` in `core/client.ts`, and writes no API type by hand: they come from the API's OpenAPI schema ([ADR-0008](adr/0008-openapi-schema-is-the-api-web-contract.md)). After changing the API's models or routes, run `scripts/generate-api-types.sh` from the repo root and commit the new `src/api/schema.d.ts`. It needs no server and no database: `apps/api/scripts/export_openapi.py` prints `app.openapi()`, and `openapi-typescript` turns it into types.
 - The web calls the API with paths under `/api` on the page's own origin, and no page path starts with `/api`, so a page and an API path never share a URL. In development Vite's dev proxy sends everything under `/api` to `http://127.0.0.1:8000`, so there is no CORS.
-- `/app` is a parent route whose element is the guard `RequireAuth`, which draws its children in an `<Outlet />` only with a session: every page of the game goes under it as a child of `AppLayout`, with the Park as its index. `/`, `/auth/callback` and `/status` stay outside it and need no session.
-- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. They replace `react-oidc-context`'s `AuthProvider` and `useAuth` with the fake session in `test/fakeAuth.ts` the same way, and `vite.config.ts` gives them made-up `VITE_COGNITO_*` values, so no test reaches Cognito. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
+- `/app` is a parent route whose element is the guard `RequireAuth`, which draws its children in an `<Outlet />` only with a session and once `GET /api/me` has answered: every page of the game goes under it as a child of `AppLayout`, with the Park as its index. `/`, `/auth/callback` and `/status` stay outside it and need no session.
+- Tests are next to the code they test. The app's tests render it through `App` with React Testing Library, answer the API with MSW, and replace Phaser with the fake in `test/fakePhaser.ts` through `vi.mock` in the setup, because Phaser cannot load or draw in jsdom. They replace `react-oidc-context`'s `AuthProvider` and `useAuth` with the fake in `test/fakeAuth.ts`, and `core/session.ts` with the fake in `test/fakeSession.ts` (a session with an access token by default, and a login that never settles, like a browser leaving the page), the same way, and `vite.config.ts` gives them made-up `VITE_COGNITO_*` values, so no test reaches Cognito. `eslint.config.test.ts` renders nothing: it lints code with the project's own ESLint config, to prove each import rule fails when broken.
 
 ### Web login
 
 The web logs the User in with Cognito's Managed Login through `react-oidc-context` and `oidc-client-ts`, with the authorization code flow and PKCE and the scopes `openid email profile`.
 
 - Its settings come from `VITE_COGNITO_AUTHORITY` (the User Pool's issuer), `VITE_COGNITO_CLIENT_ID` (the public app client) and `VITE_COGNITO_DOMAIN` (the Managed Login domain) in `apps/web/.env`, whose template is `apps/web/.env.example` ([ADR-0007](adr/0007-one-env-file-per-app.md)). None is a secret. Vite builds them into the page. `core/auth.ts` reads them, and a missing one stops the app at startup with a message that names it.
-- `App.tsx` wraps everything in `AuthProvider`. The session is kept in `localStorage`, so it survives new tabs and browser restarts. Cognito does not publish its logout URL, so `core/auth.ts` gives it to the library as `<VITE_COGNITO_DOMAIN>/logout`.
-- The guard `RequireAuth` is the layout route of `/app`. With a session it draws the page. Without one, and once the session has loaded, it first renews it with the refresh token, if there is one, and only if that fails sends the User to Managed Login's login page, with the page asked for (path, query and hash) in the `state` of `signinRedirect`. While it waits it shows "Loading…".
+- `core/auth.ts` makes the one `UserManager` of the app, and `App.tsx` wraps everything in `AuthProvider` with it. The session is kept in `localStorage`, so it survives new tabs and browser restarts. Cognito does not publish its logout URL, so `core/auth.ts` gives it to the library as `<VITE_COGNITO_DOMAIN>/logout`.
+- `core/session.ts` is the only code that renews a session or opens the login. `getAccessToken` gives the access token, and first renews with the refresh token one that expired while the game was closed; without a session, or when the renewal fails, it gives null. `goToLogin(returnTo)` opens Managed Login's login page with `returnTo` in the `state` of `signinRedirect`. Its promise does not settle while the browser leaves the page, and rejects if the login cannot start.
+- `core/client.ts` has one middleware. Before each request it puts `Authorization: Bearer <access token>` from `getAccessToken`, so API functions and hooks never handle a token. On a 401 from any endpoint it calls `goToLogin` with the page the User is on (path, query and hash) and waits for it, so the request does not end while the browser leaves.
+- The guard `RequireAuth` is the layout route of `/app`. It asks for the User with `useMe` and draws the page only once `GET /api/me` has answered, so the User exists in the database from their first login. While it waits it shows "Loading…". Without a session the request goes without a token, the API answers 401 and the middleware opens the login. Any other error, or a login that cannot start, shows "The game could not load your account." instead of the page.
+- `useMe` keeps the User in TanStack Query's cache, under the key `["me"]`, for every page that needs it. Logging in or out always leaves the page, so the cache never holds another User. It does not ask again when the User returns to the tab, and it retries a failed call with TanStack Query's default.
 - Managed Login returns to `<origin>/auth/callback`, where `AuthProvider` exchanges the one-time code for tokens. `AuthCallbackPage` then goes, with `replace` so the code does not stay in the browser history, to the page in the `state` if it is an internal path (it starts with `/`, and not with `//` or `/\`), and to `/app` otherwise. A failed login shows its error and a link back to `/`. Without a code (for example, opened from the browser history) it goes to `/app` with a session, and shows an error and the link back to `/` without one.
 - The Home's "Log in" opens Managed Login's login page, which links to its sign-up page. Its "Sign up" opens the sign-up page directly: a second `UserManager`, with the same settings but its authorization endpoint at `<VITE_COGNITO_DOMAIN>/signup`, which takes the same parameters as `/oauth2/authorize`. Its `state` and PKCE verifier go to `localStorage`, the store both share, so `AuthProvider` finishes a sign-up like a login. After either, the User lands on `/app`.
 - "Log out", in `AppLayout`, clears the session and opens Cognito's `/logout` with `client_id` and `logout_uri` `<origin>/`, the names Cognito asks for, so the session also ends in Cognito and the User returns to the Home.
@@ -183,7 +188,7 @@ The web sends the Cognito access token, not the ID token, as `Authorization: Bea
 - The settings `COGNITO_REGION`, `COGNITO_USER_POOL_ID` and `COGNITO_CLIENT_ID` are required, so the API does not start without them. The issuer, `https://cognito-idp.<region>.amazonaws.com/<user pool id>`, and the JWKS, `<issuer>/.well-known/jwks.json`, come from them.
 - Checks: an RS256 signature by a key in the User Pool's JWKS (no other algorithm is accepted), the issuer, `exp` with no leeway, the claims `exp`, `iss`, `sub`, `token_use` and `client_id` present, `token_use = access` (an ID token is rejected) and `client_id = COGNITO_CLIENT_ID`, because Cognito access tokens have no `aud`.
 - One `PyJWKClient` per process (`get_jwks_client`) keeps the JWK set in memory. It fetches it again after 5 minutes, and again when a token has an unknown `kid`, so a Cognito key rotation needs no restart.
-- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then refreshes it. If the JWKS cannot be fetched within 5 seconds, the API logs a warning and answers 503 with FastAPI's default body, not a 401.
+- No Bearer token, or a token that fails a check, answers 401 with `WWW-Authenticate: Bearer` and FastAPI's default body, `{"detail": "Not authenticated"}`. An expired token is a 401 too; the web then sends the User to log in again ([Web login](#web-login)). If the JWKS cannot be fetched within 5 seconds, the API logs a warning and answers 503 with FastAPI's default body, not a 401.
 
 ### Infrastructure
 
