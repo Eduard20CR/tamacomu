@@ -1,38 +1,44 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "react-oidc-context";
-import { useSignIn } from "./useSignIn";
 
-// Makes sure there is a session, and says whether there is one yet. The library
-// renews tokens only before they expire, so a session whose access token
-// expired while the game was closed is renewed here with its refresh token.
-// Only without one, or when Cognito refuses it, is the User sent to Managed
-// Login, with `returnTo` in the sign-in state.
+// The library renews tokens only before they expire, so a session whose access
+// token expired while the game was closed is renewed here with its refresh
+// token. Only when that is not possible is the User sent to Managed Login.
 export function useEnsureSession(returnTo: string) {
   const auth = useAuth();
-  const signIn = useSignIn();
-  const hasStartedRef = useRef(false);
+  const [loginFailed, setLoginFailed] = useState(false);
+  const hasTriedRenewalRef = useRef(false);
   const refreshToken = auth.user?.refresh_token;
+
+  const logIn = useCallback(async () => {
+    try {
+      await auth.signinRedirect({ state: returnTo });
+    } catch {
+      setLoginFailed(true);
+    }
+  }, [auth, returnTo]);
 
   useEffect(() => {
     if (auth.isAuthenticated) {
       // A later expiry gets its own renewal.
-      hasStartedRef.current = false;
+      hasTriedRenewalRef.current = false;
       return;
     }
-    if (auth.isLoading || auth.activeNavigator || hasStartedRef.current) {
+    if (auth.isLoading || auth.activeNavigator || hasTriedRenewalRef.current) {
       return;
     }
-    hasStartedRef.current = true;
+    hasTriedRenewalRef.current = true;
 
-    void (async () => {
-      const renewed = refreshToken
+    async function renewSessionOrLogIn() {
+      const renewedUser = refreshToken
         ? await auth.signinSilent().catch(() => null)
         : null;
-      if (!renewed) {
-        await signIn(returnTo);
+      if (!renewedUser) {
+        await logIn();
       }
-    })();
-  }, [auth, signIn, refreshToken, returnTo]);
+    }
+    void renewSessionOrLogIn();
+  }, [auth, refreshToken, logIn]);
 
-  return auth.isAuthenticated;
+  return { hasSession: auth.isAuthenticated, loginFailed, logIn };
 }
